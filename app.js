@@ -27,7 +27,11 @@
     if(!/^[a-zA-Z_][\w-]*$/.test(className))return '';
     let source=item.code.replace(new RegExp('\\.'+className+'(?![\\w-])','g'),'.'+token);
     const keyframes=[...new Set([...source.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/g)].map(match=>match[1]))];
-    keyframes.forEach(name=>{source=source.replace(new RegExp('\\b'+name+'\\b','g'),token+'-'+name)});
+    keyframes.forEach(name=>{
+      const scopedName=token+'-'+name;
+      source=source.replace(new RegExp('(@(?:-webkit-)?keyframes\\s+)'+name+'\\b','g'),'$1'+scopedName);
+      source=source.replace(/((?:-webkit-)?animation(?:-name)?\\s*:\\s*)([^;{}]+)/g,(match,property,value)=>property+value.replace(new RegExp('\\b'+name+'\\b','g'),scopedName));
+    });
     if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\b/g,'.is-active');
     return '.'+token+'{animation-play-state:paused!important}.'+token+'.is-visible{animation-play-state:running!important}\n'+source;
   }
