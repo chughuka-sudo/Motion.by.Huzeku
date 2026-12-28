@@ -1,0 +1,6 @@
+.mt-terminal-demo{--mt-terminal-bg:#0c0e12;--mt-terminal-fg:#e5e7eb;--mt-terminal-border:#292d35}
+.mt-terminal-demo .mt-terminal-command{color:#e5e7eb}
+.mt-terminal-demo .mt-terminal-success{color:#22c55e}
+.mt-terminal-demo .mt-terminal-info{display:flex;flex-wrap:wrap;gap:8px;color:#60a5fa}
+.mt-terminal-demo .mt-terminal-indent{padding-left:8px}
+.mt-terminal-demo .mt-terminal-muted{color:#9ca3af}
