@@ -39,8 +39,8 @@
     const label={'Hover.css':'HOVER','Hover Masterclass':'CSS EFFECT','CSS Animations':'MOTION','CSS Animations Demo':'ANIMATION','UI Projects':'UI PROJECT','CSS Animations Showcase':'SHOWCASE','CSS Animations Collection':'COLLECTION'};
     const glyph=item.catalog==='UI Projects'?'UI':item.className?.includes('spinner')?'◌':item.className?.includes('card')?'▣':item.className?.includes('text')?'Aa':'✳';
     if(['hover-css','master-css','motion-css'].includes(item.kind)&&item.code&&item.className){
-      const token=cardPreviewToken(item),auto=(item.kind==='hover-css'||item.kind==='master-css')?'1':'0';
-      return '<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample '+token+'" data-auto-play="'+auto+'">'+esc(item.title)+'</div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><span class="visual-label">LIVE PREVIEW</span></div>';
+      const token=cardPreviewToken(item),auto=(item.kind==='hover-css'||item.kind==='master-css')?'1':'0',sample=(String(item.className).includes('icon')?'<span class="hvr-icon">✦</span> ':'')+esc(item.title);
+      return '<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample '+token+'" data-auto-play="'+auto+'">'+sample+'</div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><span class="visual-label">LIVE PREVIEW</span></div>';
     }
     return '<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><div class="visual-orb">'+glyph+'</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">'+(label[item.catalog]||'DEMO')+'</span></div>';
   }
