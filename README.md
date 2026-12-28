@@ -1,30 +1,49 @@
 # Motion.by.Huzeku
 
-A self-hosted PWA gallery for browsing and downloading UI animation projects and CSS effects.
+Motion Lab — галерея из 350 UI-анимаций, CSS-эффектов и небольших интерфейсных проектов.
 
-## Preview locally
+## Запуск на компьютере
+
+Из корня репозитория:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Open `http://localhost:8000`.
+Откройте `http://localhost:8000`.
 
-## Deploy
+## Открытие на телефоне в той же Wi-Fi сети
 
-The site is ready for GitHub Pages. Deploy the repository root as a static site; the entry point is `index.html`.
+1. Запустите сервер с привязкой к сети:
 
-## Project layout
+   ```bash
+   python3 -m http.server 8000 --bind 0.0.0.0
+   ```
 
-- `index.html` - application entry point
-- `styles.css` - gallery styles
-- `app.js` - gallery behavior
-- `data/catalog.json` - generated animation catalog
-- `data/catalog.js` - browser-readable catalog fallback
-- `library/` - original animation projects and source assets
-- `downloads/` - downloadable CSS effect files
-- `icons/` - PWA icons
-- `manifest.webmanifest` - PWA metadata
-- `sw.js` - service worker
+2. Узнайте локальный IP компьютера (например, `192.168.1.25`).
+3. Откройте на телефоне `http://192.168.1.25:8000`.
 
-The original archive's nested folders are kept under `library/` to preserve existing catalog paths.
+Телефон и компьютер должны быть подключены к одной сети. Для доступа из другой сети используйте опубликованную страницу GitHub Pages.
+
+## Управление анимациями
+
+- Нажмите на карточку, чтобы открыть превью.
+- Для эффектов Hover.css и Hover Masterclass нажмите на сам элемент в превью. Повторное нажатие выключает эффект. На компьютере эффект также работает при наведении мышью.
+- Для CSS-анимаций используйте кнопку «Повторить».
+- «Посмотреть код» открывает исходник, а «Скачать» загружает отдельный CSS-файл или архив проекта.
+
+## Публикация
+
+Проект — статический сайт. Для GitHub Pages опубликуйте корень репозитория; входной файл — `index.html`.
+
+## Структура
+
+- `index.html` — точка входа приложения
+- `styles.css` — адаптивная вёрстка и оформление
+- `app.js` — каталог, фильтры, превью и скачивание
+- `data/catalog.json` и `data/catalog.js` — каталог анимаций и браузерный fallback
+- `library/` — исходные проекты и их ресурсы
+- `downloads/` — CSS-файлы эффектов и ZIP-архивы
+- `icons/`, `manifest.webmanifest`, `sw.js` — PWA-ресурсы и офлайн-кэш
+
+Оригинальные вложенные папки библиотеки сохранены, чтобы пути к ресурсам проектов не нарушались.
