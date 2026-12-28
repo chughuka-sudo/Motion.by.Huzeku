@@ -1,0 +1,5 @@
+.lattice-loader-demo { display: grid; gap: 20px; padding: 24px; color: #e4e4e7; background: #18181b; border: 1px solid #3f3f46; border-radius: 14px; }
+.lattice-loader-demo__preview { display: flex; min-height: 110px; align-items: center; justify-content: center; }
+.lattice-loader-demo__controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.lattice-loader-demo__controls label { display: grid; gap: 6px; color: #a1a1aa; font: 12px/1.4 system-ui, sans-serif; }
+.lattice-loader-demo__controls select { min-width: 110px; padding: 7px 9px; color: #e4e4e7; background: #27272a; border: 1px solid #52525b; border-radius: 7px; font: inherit; }
