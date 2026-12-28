@@ -1,0 +1,13 @@
+.mt-interactive-hover-button{--mt-ihb-bg:#fff;--mt-ihb-fg:#171717;--mt-ihb-accent:#171717;--mt-ihb-accent-fg:#fff;position:relative;display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:2.75rem;overflow:hidden;padding:.65rem 1.5rem;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:999px;background:var(--mt-ihb-bg);color:var(--mt-ihb-fg);font:inherit;font-weight:600;line-height:1.2;text-align:center;cursor:pointer;isolation:isolate}
+.mt-interactive-hover-button__content,.mt-interactive-hover-button__reveal{display:flex;align-items:center;justify-content:center;gap:.5rem}
+.mt-interactive-hover-button__content{position:relative;z-index:1}
+.mt-interactive-hover-button__dot{width:.5rem;height:.5rem;flex:0 0 .5rem;border-radius:50%;background:var(--mt-ihb-accent);transition:transform 300ms ease}
+.mt-interactive-hover-button__label{display:inline-block;transition:transform 300ms ease,opacity 300ms ease}
+.mt-interactive-hover-button__reveal{position:absolute;inset:0;z-index:2;color:var(--mt-ihb-accent-fg);background:var(--mt-ihb-accent);opacity:0;transform:translateX(2rem);transition:opacity 300ms ease,transform 300ms ease;pointer-events:none}
+.mt-interactive-hover-button__arrow{width:1.1rem;height:1.1rem;flex:0 0 1.1rem}
+.mt-interactive-hover-button:hover:not(:disabled) .mt-interactive-hover-button__dot,.mt-interactive-hover-button:focus-visible:not(:disabled) .mt-interactive-hover-button__dot{transform:scale(100)}
+.mt-interactive-hover-button:hover:not(:disabled) .mt-interactive-hover-button__label,.mt-interactive-hover-button:focus-visible:not(:disabled) .mt-interactive-hover-button__label{transform:translateX(3rem);opacity:0}
+.mt-interactive-hover-button:hover:not(:disabled) .mt-interactive-hover-button__reveal,.mt-interactive-hover-button:focus-visible:not(:disabled) .mt-interactive-hover-button__reveal{opacity:1;transform:translateX(0)}
+.mt-interactive-hover-button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.mt-interactive-hover-button:disabled{cursor:not-allowed;opacity:.55}
+@media(prefers-reduced-motion:reduce){.mt-interactive-hover-button__dot,.mt-interactive-hover-button__label,.mt-interactive-hover-button__reveal{transition:none}.mt-interactive-hover-button:hover:not(:disabled) .mt-interactive-hover-button__dot,.mt-interactive-hover-button:focus-visible:not(:disabled) .mt-interactive-hover-button__dot{transform:scale(1)}}
