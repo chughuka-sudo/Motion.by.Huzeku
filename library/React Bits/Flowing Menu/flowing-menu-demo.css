@@ -1,0 +1,7 @@
+.flowing-menu-demo {
+  width: 100%;
+  height: min(680px, 80vh);
+  min-height: 420px;
+  overflow: hidden;
+  border-radius: 12px;
+}
