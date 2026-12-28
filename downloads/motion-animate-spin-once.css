@@ -1,0 +1,13 @@
+/* Extracted for animate-spin-once from the supplied animation library. */
+.animate-spin-once {
+  animation: spin 0.6s ease forwards;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

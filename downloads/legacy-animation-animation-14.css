@@ -1,0 +1,77 @@
+.animation-14 .colors {
+  background-color: #f44336;
+  color: #333333;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Raleway";
+  font-size: 64px;
+  letter-spacing: 16px;
+  text-transform: uppercase;
+  animation: animation14 5s linear infinite;
+}
+
+.animation-14 .colors {
+    font-size: 36px;
+    letter-spacing: 10px;
+  }
+
+.animation-14 .colors {
+    font-size: 22px;
+    letter-spacing: 5px;
+  }
+
+@keyframes animation14 {
+  0% {
+    background: #f44336;
+  }
+  6.25% {
+    background: #e91e63;
+  }
+  12.5% {
+    background: #9c27b0;
+  }
+  18.75% {
+    background: #673ab7;
+  }
+  25% {
+    background: #3f51b5;
+  }
+  31.25% {
+    background: #2196f3;
+  }
+  37.5% {
+    background: #03a9f4;
+  }
+  43.75% {
+    background: #00bcd4;
+  }
+  50% {
+    background: #009688;
+  }
+  56.25% {
+    background: #4caf50;
+  }
+  62.5% {
+    background: #8bc34a;
+  }
+  68.75% {
+    background: #cddc39;
+  }
+  75% {
+    background: #ffeb3b;
+  }
+  81.25% {
+    background: #ffc107;
+  }
+  87.5% {
+    background: #ff9800;
+  }
+  93.75% {
+    background: #ff5722;
+  }
+  100% {
+    background: #f44336;
+  }
+}

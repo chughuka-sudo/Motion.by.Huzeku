@@ -1,0 +1,15 @@
+/* Extracted for animate-gradient-text from the supplied animation library. */
+.animate-gradient-text {
+  background: linear-gradient(90deg, #6c63ff, #f72585, #4cc9f0, #6c63ff);
+  background-size: 300% 300%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradientShift 4s ease infinite;
+}
+
+@keyframes gradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}

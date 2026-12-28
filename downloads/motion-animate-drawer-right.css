@@ -1,0 +1,9 @@
+/* Extracted for animate-drawer-right from the supplied animation library. */
+.animate-drawer-right {
+  animation: drawerRight 0.35s ease forwards;
+}
+
+@keyframes drawerRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}

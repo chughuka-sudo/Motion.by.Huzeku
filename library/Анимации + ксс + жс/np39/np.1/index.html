@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Send button</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0000FF;
+    --bg-glow: rgba(91, 61, 245, .10);
+    --ink: #1B1340;
+    --muted: #6B6494;
+    --a: #5B3DF5;
+    --b: #FF3D8B;
+    --ok: #12B587;
+    --glow: rgba(91, 61, 245, .45);
+    --glow-ok: rgba(18, 181, 135, .5);
+    --font: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+    --bg: #FFFFFF;
+      --bg-glow: rgba(122, 99, 255, .16);
+      --ink: #F0EDFF;
+      --muted: #9C95C8;
+      --a: #7A63FF;
+      --b: #FF4F97;
+      --ok: #24D3A0;
+      --glow: rgba(122, 99, 255, .5);
+      --glow-ok: rgba(36, 211, 160, .45);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0E0A22;
+    --bg-glow: rgba(122, 99, 255, .16);
+    --ink: #F0EDFF;
+    --muted: #9C95C8;
+    --a: #7A63FF;
+    --b: #FF4F97;
+    --ok: #24D3A0;
+    --glow: rgba(122, 99, 255, .5);
+    --glow-ok: rgba(36, 211, 160, .45);
+  }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    overflow: hidden;
+  }
+
+  /* ---------- Stage ---------- */
+  .stage {
+    position: relative;
+    width: 280px;
+    height: 80px;
+    display: grid;
+    place-items: center;
+  }
+
+  .btn {
+    position: relative;
+    width: 248px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    border-radius: 32px;
+    background: transparent;
+    color: #fff;
+    font: 600 18px/1 var(--font);
+    letter-spacing: .01em;
+    cursor: pointer;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 16px 34px -12px var(--glow);
+    transition:
+      width .6s cubic-bezier(.75, 0, .2, 1),
+      transform .4s cubic-bezier(.34, 1.56, .64, 1),
+      box-shadow .4s ease;
+  }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 5px; }
+
+  /* Background layers (clipped) */
+  .bg {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    z-index: -1;
+  }
+  .bg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, var(--a) 0%, var(--b) 50%, var(--a) 100%);
+    background-size: 200% 100%;
+    background-position: 0 0;
+    transition: background-position .9s ease;
+  }
+  .bg::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ok);
+    opacity: 0;
+    transition: opacity .35s ease;
+  }
+  .sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.38) 50%, transparent 65%);
+    transform: translateX(-110%);
+    z-index: 1;
+  }
+  .ripple {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .5);
+    transform: scale(0);
+    animation: ripple .75s ease-out forwards;
+    z-index: 2;
+    pointer-events: none;
+  }
+  @keyframes ripple { to { transform: scale(34); opacity: 0; } }
+
+  /* Idle label */
+  .label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    white-space: nowrap;
+    transition: opacity .25s ease, transform .45s cubic-bezier(.4, 0, .2, 1);
+  }
+  .label svg { width: 22px; height: 22px; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+
+  /* Centered icons */
+  .plane, .check {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .plane { width: 26px; height: 26px; margin: -13px 0 0 -13px; }
+  .check { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+  .check path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset .45s cubic-bezier(.3, .7, .2, 1) .15s;
+  }
+
+  /* Progress ring + shockwave */
+  .ring {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 80px;
+    height: 80px;
+    margin-left: -40px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .ring circle { transform-origin: 40px 40px; }
+  .pulse {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 64px;
+    height: 64px;
+    margin-left: -32px;
+    border-radius: 50%;
+    border: 2px solid var(--ok);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- States ---------- */
+  /* idle */
+  .stage[data-state="idle"] .btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 40px -12px var(--glow);
+  }
+  .stage[data-state="idle"] .btn:hover .bg::before { background-position: 100% 0; }
+  .stage[data-state="idle"] .btn:hover .sheen { transform: translateX(110%); transition: transform .85s ease; }
+  .stage[data-state="idle"] .btn:hover .label svg { transform: translate(3px, -3px) rotate(4deg); }
+  .stage[data-state="idle"] .btn:active {
+    transform: scale(.94);
+    transition-duration: .6s, .1s, .1s;
+  }
+
+  /* loading / launch / done → circle */
+  .stage:not([data-state="idle"]) .btn { width: 64px; cursor: default; }
+  .stage:not([data-state="idle"]) .label { opacity: 0; transform: scale(.7); }
+
+  .stage[data-state="loading"] .plane {
+    opacity: 1;
+    transition: opacity .2s ease .4s;
+    animation: bob 1s ease-in-out .5s infinite;
+  }
+  .stage[data-state="loading"] .ring { opacity: 1; transition-delay: .35s; }
+  .stage[data-state="loading"] .ring circle { animation: spin .9s linear infinite; }
+
+  .stage[data-state="launch"] .plane {
+    opacity: 1;
+    animation: fly .75s cubic-bezier(.55, 0, .85, .35) forwards;
+  }
+
+  .stage[data-state="done"] { --glow: var(--glow-ok); }
+  .stage[data-state="done"] .bg::after { opacity: 1; }
+  .stage[data-state="done"] .btn { animation: pop .6s cubic-bezier(.34, 1.56, .64, 1); }
+  .stage[data-state="done"] .check { opacity: 1; }
+  .stage[data-state="done"] .check path { stroke-dashoffset: 0; }
+  .stage[data-state="done"] .pulse { animation: pulse .95s ease-out; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bob {
+    0%, 100% { transform: translate(0, 2px) rotate(-4deg); }
+    50% { transform: translate(2px, -3px) rotate(4deg); }
+  }
+  @keyframes fly {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    22% { transform: translate(-5px, 5px) scale(.88); opacity: 1; }
+    100% { transform: translate(190px, -190px) scale(.6); opacity: 0; }
+  }
+  @keyframes pop {
+    0% { transform: scale(.86); }
+    55% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: .75; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+
+  /* ---------- Status line ---------- */
+  .status {
+    margin: 0;
+    min-height: 1.4em;
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--muted);
+    text-align: center;
+  }
+  .status.swap { animation: swap .4s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes swap {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Particles ---------- */
+  #fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .label, .label svg, .bg::before, .bg::after { transition-duration: .01ms !important; }
+    .ripple, .pulse, .status.swap, .stage .btn { animation: none !important; }
+    .stage[data-state="loading"] .plane,
+    .stage[data-state="loading"] .ring circle { animation: none !important; }
+    .stage[data-state="launch"] .plane { animation-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage" data-state="idle">
+    <svg class="ring" viewBox="0 0 80 80" aria-hidden="true">
+      <defs>
+        <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style="stop-color: var(--a)"/>
+          <stop offset="1" style="stop-color: var(--b)"/>
+        </linearGradient>
+      </defs>
+      <circle cx="40" cy="40" r="37" fill="none" stroke="url(#rg)" stroke-width="3" stroke-linecap="round" stroke-dasharray="70 163"/>
+    </svg>
+    <span class="pulse" aria-hidden="true"></span>
+
+    <button class="btn" id="btn" type="button">
+      <span class="bg" id="bg"><span class="sheen"></span></span>
+      <span class="label">
+        Send message
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+        </svg>
+      </span>
+      <svg class="plane" id="plane" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+      </svg>
+      <svg class="check" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1"/>
+      </svg>
+    </button>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite">Ready when you are</p>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var btn = document.getElementById('btn');
+  var bg = document.getElementById('bg');
+  var plane = document.getElementById('plane');
+  var status = document.getElementById('status');
+  var canvas = document.getElementById('fx');
+  var ctx = canvas.getContext('2d');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var busy = false;
+
+  function wait(ms) {
+    return new Promise(function (r) { setTimeout(r, reduce ? Math.min(ms, 180) : ms); });
+  }
+  function setState(s) { stage.setAttribute('data-state', s); }
+  function say(text) {
+    status.textContent = text;
+    status.classList.remove('swap');
+    void status.offsetWidth;
+    status.classList.add('swap');
+  }
+
+  /* ---------- Particles ---------- */
+  var parts = [], raf = 0, dpr = 1;
+  var PALETTE = ['#7A63FF', '#FF4F97', '#FFC845', '#24D3A0', '#38BDF8'];
+
+  function fit() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  fit();
+  window.addEventListener('resize', fit);
+
+  function add(p) {
+    parts.push(p);
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (var i = parts.length - 1; i >= 0; i--) {
+      var p = parts[i];
+      p.x += p.vx; p.y += p.vy;
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.g;
+      p.rot += p.vr; p.flip += .22;
+      p.life--;
+      if (p.life <= 0 || p.y > window.innerHeight + 40) { parts.splice(i, 1); continue; }
+      var alpha = Math.min(1, p.life / 24);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.translate(p.x, p.y);
+      if (p.kind === 'spark') {
+        var r = p.size * (p.life / p.max);
+        ctx.beginPath(); ctx.arc(0, 0, Math.max(r, .3), 0, 6.283); ctx.fill();
+      } else if (p.kind === 'dot') {
+        ctx.scale(1, Math.cos(p.flip));
+        ctx.beginPath(); ctx.arc(0, 0, p.size / 2, 0, 6.283); ctx.fill();
+      } else {
+        ctx.rotate(p.rot);
+        ctx.scale(1, Math.cos(p.flip));
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+      }
+      ctx.restore();
+    }
+    raf = parts.length ? requestAnimationFrame(loop) : 0;
+    if (!raf) ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  function burst() {
+    if (reduce) return;
+    var r = btn.getBoundingClientRect();
+    var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (var i = 0; i < 110; i++) {
+      var ang = rand(0, 6.283), sp = rand(4, 13);
+      var big = Math.random() < .25;
+      add({
+        kind: Math.random() < .3 ? 'dot' : 'rect',
+        x: cx, y: cy,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 3,
+        drag: .975, g: .24,
+        rot: rand(0, 6.283), vr: rand(-.3, .3), flip: rand(0, 6),
+        size: big ? rand(9, 12) : rand(5, 8),
+        color: PALETTE[(Math.random() * PALETTE.length) | 0],
+        life: rand(70, 110), max: 100
+      });
+    }
+  }
+
+  function trail() {
+    if (reduce) return;
+    var n = 0;
+    var t = setInterval(function () {
+      var r = plane.getBoundingClientRect();
+      var x = r.left + r.width / 2, y = r.top + r.height / 2;
+      for (var i = 0; i < 3; i++) {
+        var life = rand(20, 32);
+        add({
+          kind: 'spark', x: x + rand(-4, 4), y: y + rand(-4, 4),
+          vx: rand(-1.6, .2), vy: rand(-.2, 1.6),
+          drag: .95, g: 0, rot: 0, vr: 0, flip: 0,
+          size: rand(2.5, 5),
+          color: PALETTE[(Math.random() * 3) | 0],
+          life: life, max: life
+        });
+      }
+      if (++n > 22) clearInterval(t);
+    }, 30);
+  }
+
+  /* ---------- Ripple ---------- */
+  function ripple(e) {
+    var r = btn.getBoundingClientRect();
+    var x = r.width / 2, y = r.height / 2;
+    if (e.detail !== 0 && typeof e.clientX === 'number') { x = e.clientX - r.left; y = e.clientY - r.top; }
+    var s = document.createElement('span');
+    s.className = 'ripple';
+    s.style.left = x + 'px';
+    s.style.top = y + 'px';
+    bg.appendChild(s);
+    setTimeout(function () { s.remove(); }, 800);
+  }
+
+  /* ---------- Sequence ---------- */
+  btn.addEventListener('click', async function (e) {
+    if (busy) return;
+    busy = true;
+    btn.setAttribute('aria-busy', 'true');
+    ripple(e);
+    await wait(150);
+    setState('loading'); say('Sending…');
+    await wait(1900);
+    setState('launch'); trail();
+    await wait(750);
+    setState('done'); say('Message sent'); burst();
+    await wait(2800);
+    setState('idle'); say('Ready when you are');
+    btn.removeAttribute('aria-busy');
+    busy = false;
+  });
+})();
+</script>
+</body>
+</html>

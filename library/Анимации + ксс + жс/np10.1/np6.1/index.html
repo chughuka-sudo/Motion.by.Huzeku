@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Construction Site</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <canvas id="constructionCanvas"></canvas>
+    <div class="login-overlay" id="loginOverlay">
+        <div class="brick-wall">
+            <div class="login-box">
+                <div class="login-header">
+                    <div class="hard-hat-icon">⚙</div>
+                    <h2>Site Access</h2>
+                    <p>Enter your credentials</p>
+                </div>
+                <form id="loginForm">
+                    <div class="input-group">
+                        <label>Username</label>
+                        <input type="text" id="username" placeholder="Enter username" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Password</label>
+                        <input type="password" id="password" placeholder="Enter password" required>
+                    </div>
+                    <div class="remember-row">
+                        <label class="check-label">
+                            <input type="checkbox" id="remember"> Remember me
+                        </label>
+                    </div>
+                    <button type="submit" class="btn-login">LOGIN</button>
+                    <div class="forgot-link">Forgot Password?</div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

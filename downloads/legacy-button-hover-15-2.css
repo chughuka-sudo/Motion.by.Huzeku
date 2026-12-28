@@ -1,0 +1,85 @@
+.button {
+  display: block;
+  padding: 20px 40px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  background-color: #fafafa;
+  border: 2px solid #bdbdbd;
+  border-radius: 8px;
+  color: #bdbdbd;
+  font-family: Raleway;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+.button:focus {
+  outline: 0;
+}
+
+.hover-15-2 {
+  transition-property: color, border-color;
+  transition-duration: 0.5s;
+}
+
+.hover-15-2:hover {
+  color: #333333;
+  border-color: #333333;
+}
+
+.hover-15-2:before,
+.hover-15-2:after,
+.hover-15-2 > span:before,
+.hover-15-2 > span:after {
+  content: "";
+  position: absolute;
+  width: 26%;
+  height: 100%;
+  background-color: #f57c1f;
+  z-index: -1;
+  transition: all 0.1s;
+}
+
+.hover-15-2:before {
+  top: 100%;
+  left: 0%;
+}
+
+.hover-15-2:after {
+  top: -100%;
+  right: 0;
+  transition-delay: 0.3s;
+}
+
+.hover-15-2:hover:before {
+  top: 0;
+  left: 0;
+}
+
+.hover-15-2:hover:after {
+  top: 0;
+  right: 0;
+}
+
+.hover-15-2 > span:before {
+  top: -100%;
+  left: 25%;
+  transition-delay: 0.1s;
+}
+
+.hover-15-2 > span:after {
+  bottom: -100%;
+  right: 25%;
+  transition-delay: 0.2s;
+}
+
+.hover-15-2:hover > span:before {
+  top: 0;
+  left: 25%;
+}
+
+.hover-15-2:hover > span:after {
+  bottom: 0;
+  right: 25%;
+}

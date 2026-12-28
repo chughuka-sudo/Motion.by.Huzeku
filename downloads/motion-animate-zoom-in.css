@@ -1,0 +1,9 @@
+/* Extracted for animate-zoom-in from the supplied animation library. */
+.animate-zoom-in {
+  animation: zoomIn 0.5s ease forwards;
+}
+
+@keyframes zoomIn {
+  from { opacity: 0; transform: scale(0.5); }
+  to   { opacity: 1; transform: scale(1); }
+}

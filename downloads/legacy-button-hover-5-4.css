@@ -1,0 +1,48 @@
+.button {
+  display: block;
+  padding: 20px 40px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  background-color: #fafafa;
+  border: 2px solid #bdbdbd;
+  border-radius: 8px;
+  color: #bdbdbd;
+  font-family: Raleway;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+.button:focus {
+  outline: 0;
+}
+
+.hover-5-4 {
+  transition: border-color 0.5s;
+}
+
+.hover-5-4:hover {
+  border-color: #333333;
+}
+
+.hover-5-4:before {
+  content: "YEAH!";
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 100%;
+  color: #333333;
+  font-weight: 600;
+  background-color: #f57c1f;
+  transform: translateY(101%);
+  transition: all 0.5s;
+}
+
+.hover-5-4:hover:before {
+  transform: translateY(0);
+}

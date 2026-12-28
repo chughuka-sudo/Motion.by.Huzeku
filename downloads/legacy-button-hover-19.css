@@ -1,0 +1,43 @@
+.button {
+  display: block;
+  padding: 20px 40px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  background-color: #fafafa;
+  border: 2px solid #bdbdbd;
+  border-radius: 8px;
+  color: #bdbdbd;
+  font-family: Raleway;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+.button:focus {
+  outline: 0;
+}
+
+.hover-19 {
+  transition: all 0.5s;
+}
+
+.hover-19:hover {
+  border-color: #333333;
+  color: #333333;
+  animation: hover19animation 0.3s linear 1;
+}
+
+@keyframes hover19animation {
+  33% {
+    transform: rotate(10deg);
+  }
+
+  66% {
+    transform: rotate(-10deg);
+  }
+
+  100% {
+    transform: rotate(10deg);
+  }
+}

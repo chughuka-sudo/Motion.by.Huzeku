@@ -1,0 +1,6 @@
+{
+  "name": "ToonHub - 3D Cartoon Carousel",
+  "description": "Interactive 3D carousel showcase and discovery hub for animated series, anime hits, and cartoon classics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

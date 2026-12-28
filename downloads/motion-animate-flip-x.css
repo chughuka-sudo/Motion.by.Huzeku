@@ -1,0 +1,11 @@
+/* Extracted for animate-flip-x from the supplied animation library. */
+.animate-flip-x {
+  animation: flipX 0.8s ease forwards;
+}
+
+@keyframes flipX {
+  from { transform: perspective(400px) rotateX(90deg); opacity: 0; }
+  40%  { transform: perspective(400px) rotateX(-10deg); }
+  70%  { transform: perspective(400px) rotateX(10deg); }
+  to   { transform: perspective(400px) rotateX(0deg); opacity: 1; }
+}

@@ -1,0 +1,19 @@
+/* Extracted for animate-spin from the supplied animation library. */
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.animate-spin.speed-slow   { animation-duration: 2s; }
+
+.animate-spin.speed-fast   { animation-duration: 0.5s; }
+
+.animate-spin.reverse      { animation-direction: reverse; }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

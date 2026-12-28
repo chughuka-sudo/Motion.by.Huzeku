@@ -1,0 +1,9 @@
+/* Extracted for animate-pulse-opacity from the supplied animation library. */
+.animate-pulse-opacity {
+  animation: pulseOpacity 2s ease-in-out infinite;
+}
+
+@keyframes pulseOpacity {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}

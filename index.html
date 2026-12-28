@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101114"><meta name="mobile-web-app-capable" content="yes"><meta name="application-name" content="Motion Lab"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><title>Motion Lab — UI Animation Gallery</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark"><span></span><span></span><span></span></div><div><strong>motion<span>lab</span></strong><small>UI ANIMATION LIBRARY</small></div></div>
+    <div class="side-label">БИБЛИОТЕКА</div><nav class="catalog-nav" id="catalog-nav" aria-label="Каталоги"></nav>
+    <div class="side-divider"></div><div class="side-label row-between"><span>КАТЕГОРИИ</span><span class="tiny-muted" id="category-count"></span></div><nav class="category-nav" id="category-nav" aria-label="Категории"></nav>
+    <div class="sidebar-bottom"><div class="source-note"><span class="source-dot"></span><div><b>Локальная библиотека</b><small>Исходники остаются на устройстве</small></div></div><div class="sidebar-foot">MOTION LAB <span>·</span> 1.0</div></div>
+  </aside>
+  <main class="main-area">
+    <header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Открыть меню">☰</button><div class="breadcrumbs"><span>Библиотека</span><i>/</i><b id="breadcrumb-current">Все анимации</b></div><div class="topbar-right"><span class="local-badge"><span></span> LOCAL LIBRARY</span><button class="filter-chip install-chip" id="install-app" hidden>＋ Установить</button><button class="icon-btn" id="restore-all" title="Восстановить все скрытые элементы" aria-label="Восстановить все скрытые">↶</button></div></header>
+    <section class="page-content">
+      <div class="intro-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> COMPONENT EXPLORER</div><h1 id="page-title">Коллекция <em>движения.</em></h1><p class="lead" id="page-description">Все UI-анимации в одном месте. Выбирай, запускай, изучай код и забирай нужное.</p></div><div class="stats-strip"><div><b id="total-count">350</b><span>В БИБЛИОТЕКЕ</span></div><div><b id="shown-count">350</b><span>В КАТАЛОГЕ</span></div></div></div>
+      <div class="toolbar"><label class="search-wrap" for="search-input"><span class="search-icon">⌕</span><input id="search-input" type="search" placeholder="Поиск анимации, категории или эффекта..." autocomplete="off"><kbd>⌘ K</kbd></label><div class="toolbar-actions"><button class="filter-chip active" id="all-filter">Все элементы</button><button class="filter-chip" id="hidden-filter">Скрытые <span id="hidden-count">0</span></button></div></div>
+      <div class="results-line"><div><b id="results-title">Все анимации</b><span id="results-subtitle">Выбери карточку, чтобы открыть полноэкранный просмотр</span></div><div class="sort-label">СОРТИРОВКА <b>По названию ↑</b></div></div>
+      <div class="cards-grid" id="cards-grid" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden><div class="empty-symbol">⌕</div><h2>Ничего не найдено</h2><p>Попробуй изменить запрос или выбрать другой каталог.</p><button id="clear-search" class="btn-secondary">Сбросить поиск</button></div>
+      <footer class="page-footer"><span>BUILT FOR MOTION LOVERS</span><span id="footer-count">350 компонентов · 7 каталогов</span></footer>
+    </section>
+  </main>
+</div>
+<div class="viewer" id="viewer" hidden aria-modal="true" role="dialog" aria-label="Просмотр анимации">
+  <header class="viewer-top"><div class="viewer-title-wrap"><div class="viewer-icon">✳</div><div><b id="viewer-title">Animation title</b><small id="viewer-meta">CATEGORY · SOURCE</small></div></div><div class="viewer-actions"><button class="viewer-btn code-btn" id="code-open"><span>‹/›</span> Посмотреть код</button><button class="viewer-btn back-btn" id="viewer-back">← Назад</button></div></header>
+  <div class="viewer-stage" id="viewer-stage"><div class="preview-loading" id="preview-loading"><div class="loading-mark"><i></i><i></i><i></i></div><span>Загрузка выбранной анимации…</span></div><iframe id="preview-frame" title="Превью выбранной анимации" sandbox="allow-scripts allow-forms allow-popups allow-pointer-lock" allow="fullscreen" hidden></iframe><div class="project-note" id="project-note" hidden>Полноценная демонстрация запускается в изолированном окне. При возврате её выполнение будет остановлено.</div></div>
+  <footer class="viewer-bottom"><div class="viewer-bottom-left"><span class="playing-dot"></span><span id="viewer-status">SELECTED PREVIEW</span><button class="replay-btn" id="replay-btn">↻ Повторить</button></div><button class="download-btn" id="download-btn"><span>↓</span> Скачать эту анимацию</button></footer>
+</div>
+<div class="code-modal" id="code-modal" hidden role="dialog" aria-modal="true" aria-label="Исходный код"><div class="code-backdrop" id="code-backdrop"></div><section class="code-panel"><header class="code-header"><div><span class="code-kicker">SOURCE CODE</span><h2 id="code-title">Исходный код</h2></div><button class="close-code" id="code-close" aria-label="Закрыть">×</button></header><div class="code-tabs"><span id="code-file-label">CSS / HTML</span><span class="code-origin" id="code-origin">FROM LOCAL ARCHIVE</span></div><pre class="code-content"><code id="code-content">Loading…</code></pre><footer class="code-footer"><span id="code-hint">Для полного проекта скачай ZIP с файлами и ресурсами.</span><div><button class="btn-secondary" id="copy-code">Копировать код</button><button class="btn-primary" id="download-from-code">↓ Скачать</button></div></footer></section></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-message">Элемент скрыт</span><button id="toast-undo">Отменить</button></div>
+<script src="data/catalog.js"></script><script src="app.js"></script>
+<script>
+(() => {
+  const installButton = document.getElementById('install-app');
+  let installPrompt = null;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    installButton.hidden = false;
+  });
+  installButton.addEventListener('click', async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    installPrompt = null;
+    installButton.hidden = true;
+  });
+  window.addEventListener('appinstalled', () => {
+    installButton.hidden = true;
+    installPrompt = null;
+  });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body></html>

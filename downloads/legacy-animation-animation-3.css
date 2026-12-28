@@ -1,0 +1,66 @@
+.animation-3 {
+  background: url(../images/city.jpg);
+  background-position: bottom left;
+  animation: animation3 5s linear infinite;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.animation-3 .car {
+  position: absolute;
+  background: url(../images/car.png);
+  left: 50px;
+  bottom: -35px;
+  width: 125px;
+  height: 125px;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.animation-3 .motorbike {
+  position: absolute;
+  background: url(../images/motobike.png);
+  left: 300px;
+  bottom: 30px;
+  width: 90px;
+  height: 90px;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+
+.animation-3 .car {
+    left: 40px;
+    bottom: -15px;
+    width: 75px;
+    height: 75px;
+  }
+
+.animation-3 .motorbike {
+    left: 200px;
+    bottom: 20px;
+    width: 50px;
+    height: 50px;
+  }
+
+.animation-3 .car {
+    left: 25px;
+    bottom: -13px;
+    width: 50px;
+    height: 50px;
+  }
+
+.animation-3 .motorbike {
+    left: 135px;
+    bottom: 11px;
+    width: 35px;
+    height: 35px;
+  }
+
+@keyframes animation3 {
+  from {
+    background-position: bottom left;
+  }
+  to {
+    background-position: bottom right;
+  }
+}

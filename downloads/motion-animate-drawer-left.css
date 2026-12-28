@@ -1,0 +1,9 @@
+/* Extracted for animate-drawer-left from the supplied animation library. */
+.animate-drawer-left {
+  animation: drawerLeft 0.35s ease forwards;
+}
+
+@keyframes drawerLeft {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}

@@ -1,0 +1,15 @@
+/* Extracted for animate-rotate-in from the supplied animation library. */
+.animate-rotate-in {
+  animation: rotateIn 0.6s ease forwards;
+}
+
+@keyframes rotateIn {
+  from {
+    opacity: 0;
+    transform: rotate(-200deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0deg);
+  }
+}

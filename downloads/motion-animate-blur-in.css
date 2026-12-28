@@ -1,0 +1,9 @@
+/* Extracted for animate-blur-in from the supplied animation library. */
+.animate-blur-in {
+  animation: blurIn 0.8s ease forwards;
+}
+
+@keyframes blurIn {
+  from { filter: blur(12px); opacity: 0; }
+  to   { filter: blur(0px);  opacity: 1; }
+}

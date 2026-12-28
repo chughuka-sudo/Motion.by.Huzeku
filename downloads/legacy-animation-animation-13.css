@@ -1,0 +1,38 @@
+.animation-13 .slider {
+  background-image: url(../images/mansion.jpg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  height: 100%;
+  animation: animation13 15s linear infinite;
+}
+
+@keyframes animation13 {
+  0% {
+    background-image: url(../images/mansion.jpg);
+  }
+  20% {
+    background-image: url(../images/mansion.jpg);
+  }
+  25% {
+    background-image: url(../images/image.png);
+  }
+  45% {
+    background-image: url(../images/image.png);
+  }
+  50% {
+    background-image: url(../images/image2.png);
+  }
+  70% {
+    background-image: url(../images/image2.png);
+  }
+  75% {
+    background-image: url(../images/image3.png);
+  }
+  95% {
+    background-image: url(../images/image3.png);
+  }
+  100% {
+    background-image: url(../images/mansion.jpg);
+  }
+}

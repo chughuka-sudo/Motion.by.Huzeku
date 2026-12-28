@@ -1,0 +1,23 @@
+/* Extracted for animate-neon from the supplied animation library. */
+.animate-neon {
+  color: #fff;
+  text-shadow:
+    0 0 5px #fff,
+    0 0 10px #fff,
+    0 0 20px #6c63ff,
+    0 0 40px #6c63ff;
+  animation: neonFlicker 2s infinite alternate;
+}
+
+@keyframes neonFlicker {
+  0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% {
+    text-shadow:
+      0 0 5px #fff,
+      0 0 10px #fff,
+      0 0 20px #6c63ff,
+      0 0 40px #6c63ff;
+  }
+  20%, 24%, 55% {
+    text-shadow: none;
+  }
+}

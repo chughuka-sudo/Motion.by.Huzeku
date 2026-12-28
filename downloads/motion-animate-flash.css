@@ -1,0 +1,9 @@
+/* Extracted for animate-flash from the supplied animation library. */
+.animate-flash {
+  animation: flash 1s ease infinite;
+}
+
+@keyframes flash {
+  0%, 50%, 100% { opacity: 1; }
+  25%, 75%      { opacity: 0; }
+}

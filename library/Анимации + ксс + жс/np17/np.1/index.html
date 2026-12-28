@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Airplane Heart Smoke Animation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0072ff 0%, #00c6ff 60%, #70e1ff 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .controls {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      background: rgba(0, 20, 50, 0.4);
+      backdrop-filter: blur(8px);
+      padding: 12px 18px;
+      border-radius: 12px;
+      color: white;
+      font-size: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-weight: bold;
+    }
+
+
+  </style>
+</head>
+<body>
+
+
+
+  <canvas id="skyCanvas"></canvas>
+
+  <script>
+    const canvas = document.getElementById('skyCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    function resize() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Heart Parametric Equation scaling
+    function getHeartPoint(t) {
+      // Standard parametric heart formula
+      const scale = Math.min(width, height) / 38; 
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+      
+      return {
+        x: width / 2 + x * scale,
+        y: height / 2 - 50 + y * scale // Slight vertical offset to center nicely
+      };
+    }
+
+    // Particle storage
+    const particles = [];
+
+    class SmokeParticle {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.alpha = 0.95;
+        this.life = 0;
+        this.blobs = [];
+        const count = Math.floor(Math.random() * 4) + 3;
+        for (let i = 0; i < count; i++) {
+          this.blobs.push({
+            ox: (Math.random() - 0.5) * 16,
+            oy: (Math.random() - 0.5) * 16,
+            r: Math.random() * 6 + 4,
+            growth: Math.random() * 0.04 + 0.01
+          });
+        }
+      }
+
+      update(decayRate) {
+        this.alpha *= decayRate;
+        this.life += 0.008;
+        for (const b of this.blobs) {
+          b.r += b.growth;
+          b.ox += (Math.random() - 0.5) * 0.3;
+          b.oy += (Math.random() - 0.5) * 0.3;
+        }
+      }
+
+      draw(ctx) {
+        ctx.save();
+        for (const b of this.blobs) {
+          const bx = this.x + b.ox;
+          const by = this.y + b.oy;
+          ctx.beginPath();
+          const gradient = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
+          gradient.addColorStop(0, `rgba(255, 255, 255, ${this.alpha * 0.8})`);
+          gradient.addColorStop(0.6, `rgba(255, 255, 255, ${this.alpha * 0.4})`);
+          gradient.addColorStop(1, `rgba(255, 255, 255, 0)`);
+          ctx.fillStyle = gradient;
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // Draw Realistic Jet Airplane
+    function drawAirplane(ctx, x, y, angle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+
+      // Shadow under plane for 3D altitude feel
+      ctx.save();
+      ctx.translate(-8, 12);
+      ctx.scale(0.9, 0.9);
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(0, 30, 80, 0.25)";
+      ctx.ellipse(0, 0, 22, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Wings (main swept wing)
+      ctx.fillStyle = "#d0d8e0";
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.lineTo(-10, -28);
+      ctx.lineTo(4, -28);
+      ctx.lineTo(10, 0);
+      ctx.lineTo(4, 28);
+      ctx.lineTo(-10, 28);
+      ctx.closePath();
+      ctx.fill();
+
+      // Wing Highlights
+      ctx.fillStyle = "#e6ecf2";
+      ctx.beginPath();
+      ctx.moveTo(-2, 0);
+      ctx.lineTo(-6, -26);
+      ctx.lineTo(2, -26);
+      ctx.lineTo(8, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tail wings
+      ctx.fillStyle = "#b0bcda";
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(-24, -12);
+      ctx.lineTo(-18, -12);
+      ctx.lineTo(-12, 0);
+      ctx.lineTo(-18, 12);
+      ctx.lineTo(-24, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      // Main Fuselage (Body)
+      const fuselageGrad = ctx.createLinearGradient(0, -6, 0, 6);
+      fuselageGrad.addColorStop(0, "#ffffff");
+      fuselageGrad.addColorStop(0.5, "#dce4ec");
+      fuselageGrad.addColorStop(1, "#9aa8b8");
+
+      ctx.fillStyle = fuselageGrad;
+      ctx.beginPath();
+      ctx.moveTo(25, 0); // Nose tip
+      ctx.quadraticCurveTo(10, -6, -20, -5);
+      ctx.lineTo(-22, 0);
+      ctx.lineTo(-20, 5);
+      ctx.quadraticCurveTo(10, 6, 25, 0);
+      ctx.fill();
+
+      // Cockpit Canopy
+      const cockpitGrad = ctx.createLinearGradient(10, -2, 18, 0);
+      cockpitGrad.addColorStop(0, "#1e3c72");
+      cockpitGrad.addColorStop(1, "#00d2ff");
+
+      ctx.fillStyle = cockpitGrad;
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.quadraticCurveTo(14, -4, 18, 0);
+      ctx.quadraticCurveTo(14, 2, 8, 0);
+      ctx.fill();
+
+      // Red wingtips accents
+      ctx.fillStyle = "#ff3333";
+      ctx.fillRect(-8, -28, 6, 2);
+      ctx.fillRect(-8, 26, 6, 2);
+
+      ctx.restore();
+    }
+
+    // Birds
+    const birds = [
+      { x: 0, y: 0, wingPhase: 0, speed: 1.8, targetX: 0, startX: 0 },
+      { x: 0, y: 0, wingPhase: 1.5, speed: 1.5, targetX: 0, startX: 0 }
+    ];
+
+    function drawBird(ctx, x, y, wingAngle) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = "#1a1a2e";
+        ctx.lineWidth = 2;
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      ctx.moveTo(-12, wingAngle * 7);
+      ctx.quadraticCurveTo(-4, 0, 0, 0);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(12, wingAngle * 7);
+      ctx.quadraticCurveTo(4, 0, 0, 0);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    let t = 0;
+    const speed = 0.012;
+    const persistence = 0.999;
+    let isComplete = false;
+
+    // Init bird positions
+    birds[0].startX = width + 50;
+    birds[0].y = height * 0.55;
+    birds[0].targetX = width * 0.45;
+    birds[0].x = birds[0].startX;
+    birds[1].startX = width + 20;
+    birds[1].y = height * 0.58;
+    birds[1].targetX = width * 0.45;
+    birds[1].x = birds[1].startX;
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      if (isComplete) {
+        requestAnimationFrame(animate);
+        return;
+      }
+
+      t += speed;
+      if (t >= Math.PI * 2) {
+        t = Math.PI * 2;
+        isComplete = true;
+      }
+
+      const pos = getHeartPoint(t);
+      const nextPos = getHeartPoint(t + 0.01);
+      const angle = Math.atan2(nextPos.y - pos.y, nextPos.x - pos.x);
+
+      const tailX = pos.x - Math.cos(angle) * 20;
+      const tailY = pos.y - Math.sin(angle) * 20;
+
+      if (!isComplete) {
+        for (let i = 0; i < 3; i++) {
+          particles.push(new SmokeParticle(tailX, tailY));
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update(persistence);
+        p.draw(ctx);
+
+        if (p.alpha < 0.01) {
+          particles.splice(i, 1);
+        }
+      }
+
+      for (const bird of birds) {
+        if (bird.x > bird.targetX) {
+          bird.x -= bird.speed;
+        }
+        bird.wingPhase += 0.12;
+        const wingY = Math.sin(bird.wingPhase);
+        drawBird(ctx, bird.x, bird.y, wingY);
+      }
+
+      drawAirplane(ctx, pos.x, pos.y, angle);
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

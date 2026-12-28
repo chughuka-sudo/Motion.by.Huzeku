@@ -1,0 +1,674 @@
+/* ============================================================
+   2. MANDATORY BOILERPLATE
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #e8e8e8;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: #1b1f24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================
+   1. CANVAS SCALING STAGE (600 × 440 usable area)
+   ============================================================ */
+.stea-stage {
+  width: 600px;
+  height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stea-stage > * {
+  transform: scale(0.9);
+  transform-origin: center center;
+}
+
+/* ============================================================
+   3. COMPONENT SPEC — AUTH CARD SHELL
+   ============================================================ */
+.auth {
+  position: relative;
+  width: 580px;
+  height: 420px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(20, 40, 55, 0.15);
+  display: flex;
+  flex-direction: row;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+/* ── A) NAV RAIL ─────────────────────────────────────────── */
+.nav-rail {
+  width: 96px;
+  background: #ffffff;
+  border-radius: 20px 0 0 20px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+}
+
+.brand-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(20, 30, 40, 0.08);
+}
+
+.brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #5ec3e0, #3cafd1);
+  box-shadow: 0 4px 12px rgba(60, 175, 209, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-mark svg {
+  width: 16px;
+  height: 16px;
+  fill: #ffffff;
+}
+
+.nav-buttons {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.nav-btn-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.nav-indicator {
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 0;
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+  background: #3cafd1;
+  box-shadow: 0 0 10px rgba(60, 175, 209, 0.7);
+  transition: height 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.nav-btn {
+  width: 100%;
+  height: 84px;
+  border-radius: 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #7a8590;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.25s ease;
+}
+
+.nav-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.25s ease;
+}
+
+.nav-btn:hover {
+  color: #1b1f24;
+  background: rgba(60, 175, 209, 0.06);
+  transform: translateY(-1px);
+}
+
+.auth[data-view="signin"] .nav-btn-wrap[data-for="signin"] .nav-btn,
+.auth[data-view="signup"] .nav-btn-wrap[data-for="signup"] .nav-btn {
+  color: #3cafd1;
+  background: linear-gradient(180deg, #ffffff, #f2f6f8);
+  border-color: rgba(60, 175, 209, 0.22);
+  box-shadow: 0 4px 12px rgba(60, 175, 209, 0.12);
+}
+
+.auth[data-view="signin"] .nav-btn-wrap[data-for="signin"] .nav-indicator,
+.auth[data-view="signup"] .nav-btn-wrap[data-for="signup"] .nav-indicator {
+  height: 44px;
+}
+
+/* ── B) HERO (OVERSIZED) ─────────────────────────────────── */
+.hero-slot {
+  flex: 0 0 250px;
+  width: 250px;
+  position: relative;
+  z-index: 6;
+}
+
+.hero {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 250px;
+  height: 480px;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow:
+    0 40px 80px rgba(20, 40, 55, 0.28),
+    0 10px 30px rgba(20, 40, 55, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px 22px 28px;
+}
+
+/* PHOTOREALISTIC MOUNTAIN HERO SCENE */
+.hero-scene {
+  position: absolute;
+  inset: -20px 0;
+  z-index: 1;
+  background-image:
+    linear-gradient(180deg, rgba(16, 24, 40, 0.4) 0%, rgba(16, 24, 40, 0.12) 35%, rgba(10, 15, 26, 0.78) 100%),
+    url("/hero.jpg"),
+    url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=85");
+  background-position: center 30%;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.auth[data-view="signup"] .hero-scene {
+  transform: translateY(-20px);
+}
+
+
+/* Hero Content */
+.hero-content {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.hero-slides-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1), transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+  pointer-events: none;
+}
+
+.auth[data-view="signin"] .hero-slide[data-slide="signin"],
+.auth[data-view="signup"] .hero-slide[data-slide="signup"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.hero-slide h2 {
+  font-size: 26px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.15), 0 4px 18px rgba(0, 0, 0, 0.55);
+}
+
+.hero-slide p {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.96);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+  max-width: 190px;
+  line-height: 1.4;
+}
+
+.hero-terms {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #ffffff;
+  opacity: 0.94;
+  font-size: 11.5px;
+  text-decoration: none;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.hero-terms:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.hero-terms svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+}
+
+/* ── C) FORM PANEL ───────────────────────────────────────── */
+.form-panel {
+  flex: 1;
+  background: #f9f9f9;
+  border-radius: 0 20px 20px 0;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+.form-slide-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.form-slide {
+  position: absolute;
+  inset: 0;
+  padding: 24px 28px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  transition: transform 0.7s cubic-bezier(0.22, 0.61, 0.36, 1), opacity 0.5s ease;
+  overflow: hidden;
+}
+
+.form-slide[data-form="signin"] {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.form-slide[data-form="signup"] {
+  transform: translateY(100%);
+  opacity: 0;
+  pointer-events: none;
+  gap: 8px;
+}
+
+.auth[data-view="signup"] .form-slide[data-form="signin"] {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.auth[data-view="signup"] .form-slide[data-form="signup"] {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Headings */
+.form-header h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1b1f24;
+  margin-bottom: 2px;
+}
+
+.form-header p {
+  font-size: 12px;
+  color: #7a8590;
+}
+
+/* Form Fields & Floating Labels */
+.fields-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.field-input {
+  width: 100%;
+  height: 42px;
+  border-radius: 10px;
+  background: #eef1f4;
+  border: 1px solid transparent;
+  padding: 0 40px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #1b1f24;
+  outline: none;
+  transition: all 0.25s ease;
+}
+
+.field-input:focus {
+  background: #ffffff;
+  border-color: rgba(60, 175, 209, 0.55);
+  box-shadow: 0 0 0 3px rgba(60, 175, 209, 0.14);
+}
+
+.field-icon-left {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #9aa3ad;
+  pointer-events: none;
+}
+
+.floating-label {
+  position: absolute;
+  left: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 13px;
+  color: #7a8590;
+  pointer-events: none;
+  transition: all 0.2s cubic-bezier(0.22, 0.61, 0.36, 1);
+  background: transparent;
+  padding: 0;
+  transform-origin: left top;
+}
+
+.field-input:focus ~ .floating-label,
+.field-input:not(:placeholder-shown) ~ .floating-label {
+  top: 0;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  color: #3cafd1;
+  letter-spacing: 0.5px;
+  background: #ffffff;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.eye-toggle-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: transparent;
+  border: none;
+  color: #9aa3ad;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s ease;
+}
+
+.eye-toggle-btn:hover {
+  color: #3cafd1;
+}
+
+.eye-toggle-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+}
+
+/* Options Row: Remember & Forgot */
+.form-options-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #7a8590;
+  user-select: none;
+}
+
+.checkbox-label input {
+  display: none;
+}
+
+.custom-checkbox {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.checkbox-label input:checked + .custom-checkbox {
+  background: #3cafd1;
+  border-color: #3cafd1;
+  box-shadow: 0 2px 6px rgba(60, 175, 209, 0.35);
+}
+
+.custom-checkbox svg {
+  width: 9px;
+  height: 9px;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+  fill: none;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: all 0.2s ease;
+}
+
+.checkbox-label input:checked + .custom-checkbox svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.link-cyan {
+  color: #3cafd1;
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.link-cyan:hover {
+  text-decoration: underline;
+}
+
+/* Primary Button with Shine Sweep */
+.btn-primary {
+  position: relative;
+  height: 42px;
+  min-height: 42px;
+  flex-shrink: 0;
+  width: 100%;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #5ec3e0, #3cafd1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 16px rgba(60, 175, 209, 0.35);
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.8s ease;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(60, 175, 209, 0.45);
+}
+
+.btn-primary:hover::after {
+  left: 150%;
+}
+
+.btn-primary:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Divider: Line — Text — Line */
+.oauth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #9aa3ad;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.oauth-divider::before,
+.oauth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+/* OAuth Row */
+.oauth-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.oauth-btn {
+  width: 42px;
+  height: 36px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.oauth-btn:hover {
+  border-color: #3cafd1;
+  background: rgba(60, 175, 209, 0.06);
+  transform: translateY(-1px);
+}
+
+.oauth-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Footer Swap text */
+.form-footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: #7a8590;
+  flex-shrink: 0;
+}
+
+.form-footer a {
+  color: #3cafd1;
+  font-weight: 600;
+  margin-left: 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.form-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

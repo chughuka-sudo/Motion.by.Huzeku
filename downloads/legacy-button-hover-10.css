@@ -1,0 +1,49 @@
+.button {
+  display: block;
+  padding: 20px 40px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  background-color: #fafafa;
+  border: 2px solid #bdbdbd;
+  border-radius: 8px;
+  color: #bdbdbd;
+  font-family: Raleway;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+.button:focus {
+  outline: 0;
+}
+
+.hover-10 {
+  transition-property: color, border-color;
+  transition-duration: 0.5s;
+}
+
+.hover-10:hover {
+  color: #333333;
+  border-color: #333333;
+}
+
+.hover-10:before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background-color: #f57c1f;
+  width: -0;
+  height: -0;
+  border-radius: 100%;
+  transform: translate(-50%, -50%);
+  transform-origin: top;
+  transition: all 1s;
+  z-index: -1;
+}
+
+.hover-10:hover:before {
+  width: 400px;
+  height: 400px;
+}

@@ -1,0 +1,85 @@
+.animation-11 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: sans-serif;
+  background-color: #333333;
+}
+
+.animation-11 .text-container {
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+
+.animation-11 .text-container > li {
+  list-style-type: none;
+  color: yellow;
+  font-family: "Raleway";
+  font-size: 64px;
+  letter-spacing: 20px;
+  animation: animation11 3s linear infinite;
+}
+
+.animation-11 .text-container > li:nth-child(1) {
+  animation-delay: 0s;
+}
+
+.animation-11 .text-container > li:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.animation-11 .text-container > li:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.animation-11 .text-container > li:nth-child(4) {
+  animation-delay: 0.6s;
+}
+
+.animation-11 .text-container > li:nth-child(5) {
+  animation-delay: 0.8s;
+}
+
+.animation-11 .text-container > li:nth-child(6) {
+  animation-delay: 1s;
+}
+
+.animation-11 .text-container > li:nth-child(7) {
+  animation-delay: 1.2s;
+}
+
+.animation-11 .text-container > li {
+    font-size: 36px;
+    height: 350%;
+  }
+
+.animation-11 .text-container > li {
+    font-size: 22px;
+    height: 500%;
+  }
+
+@keyframes animation11 {
+  0% {
+    color: yellow;
+    transform: translateX(-50%);
+    letter-spacing: 20px;
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 1;
+  }
+
+  50% {
+    letter-spacing: -20px;
+    opacity: 1;
+  }
+
+  100% {
+    color: lime;
+    transform: translateX(50%);
+    letter-spacing: 20px;
+    opacity: 0;
+  }
+}

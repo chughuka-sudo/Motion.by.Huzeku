@@ -1,0 +1,9 @@
+/* Extracted for animate-modal-out from the supplied animation library. */
+.animate-modal-out {
+  animation: modalOut 0.25s ease forwards;
+}
+
+@keyframes modalOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.9); }
+}

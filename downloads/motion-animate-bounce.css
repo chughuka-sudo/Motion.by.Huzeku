@@ -1,0 +1,10 @@
+/* Extracted for animate-bounce from the supplied animation library. */
+.animate-bounce {
+  animation: bounce 1s ease infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1); }
+  40%       { transform: translateY(-20px); animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06); }
+  70%       { transform: translateY(-10px); animation-timing-function: cubic-bezier(0.755, 0.05, 0.855, 0.06); }
+}

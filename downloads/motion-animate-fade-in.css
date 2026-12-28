@@ -1,0 +1,43 @@
+/* Extracted for animate-fade-in from the supplied animation library. */
+﻿/* ============================================================
+   CSS Animations Collection — dist/animations.css
+   Full bundle | All animations in one file
+   https://github.com/MhmmdFaizal04/css-animations-collection
+   ============================================================ */
+
+/**
+ * Fade In
+ * Element fades in from invisible to visible
+ * Usage: add class "animate-fade-in" to any element
+ */
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease forwards;
+}
+
+.animate-fade-in.duration-fast   { animation-duration: 0.3s; }
+
+.animate-fade-in.duration-slow   { animation-duration: 1.2s; }
+
+.animate-fade-in.duration-slower { animation-duration: 2s; }
+
+.animate-fade-in.delay-100 { animation-delay: 0.1s; opacity: 0; }
+
+.animate-fade-in.delay-200 { animation-delay: 0.2s; opacity: 0; }
+
+.animate-fade-in.delay-300 { animation-delay: 0.3s; opacity: 0; }
+
+.animate-fade-in.delay-500 { animation-delay: 0.5s; opacity: 0; }
+
+.animate-fade-in.delay-700 { animation-delay: 0.7s; opacity: 0; }
+
+.animate-fade-in.delay-1000{ animation-delay: 1s;   opacity: 0; }
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

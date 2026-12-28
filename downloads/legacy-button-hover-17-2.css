@@ -1,0 +1,62 @@
+.button {
+  display: block;
+  padding: 20px 40px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  background-color: #fafafa;
+  border: 2px solid #bdbdbd;
+  border-radius: 8px;
+  color: #bdbdbd;
+  font-family: Raleway;
+  font-size: 24px;
+  cursor: pointer;
+  z-index: 100;
+}
+
+.button:focus {
+  outline: 0;
+}
+
+.hover-17-2 {
+  overflow: visible;
+  border: none;
+  border-radius: 0;
+  transition: all 0.5s;
+}
+
+.hover-17-2:hover {
+  background-color: #f57c1f;
+  color: #333333;
+}
+
+.hover-17-2:before {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  bottom: -5px;
+  left: -5px;
+  border-bottom: 2px solid #bdbdbd;
+  border-left: 2px solid #bdbdbd;
+  transition: all 0.5s;
+}
+
+.hover-17-2:after {
+  content: "";
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  top: -5px;
+  right: -5px;
+  border-top: 2px solid #bdbdbd;
+  border-right: 2px solid #bdbdbd;
+  transition: all 0.5s;
+}
+
+.hover-17-2:hover:before,
+.hover-17-2:hover:after {
+  height: 100%;
+  width: 100%;
+  border-color: #333333;
+}

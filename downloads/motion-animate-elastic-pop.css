@@ -1,0 +1,11 @@
+/* Extracted for animate-elastic-pop from the supplied animation library. */
+.animate-elastic-pop {
+  animation: elasticPop 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+@keyframes elasticPop {
+  0%   { transform: scale(0); }
+  60%  { transform: scale(1.15); }
+  80%  { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}

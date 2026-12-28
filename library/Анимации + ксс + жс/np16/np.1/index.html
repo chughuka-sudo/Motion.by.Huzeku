@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PNG Dolphin Dive Animation</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #ffffff; /* Pure white background */
+    }
+    #canvas {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+    #fx {
+      display: block;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    /* Login form - white, square edges */
+    .login-card {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 10;
+      width: min(370px, 90vw);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      perspective: 1400px;
+    }
+    .card-flip {
+      display: grid;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.65, 0.05, 0.25, 1);
+    }
+    .login-card.flipped .card-flip { transform: rotateY(-180deg); }
+    .face {
+      grid-area: 1 / 1;
+      padding: 42px 38px 34px;
+      border-radius: 0;
+      background: #ffffff;
+      border: 1px solid #e3eef7;
+      box-shadow: 0 26px 70px rgba(1, 28, 61, 0.35);
+      text-align: center;
+      color: #0a3d66;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .face.back { transform: rotateY(-180deg); }
+    .login-card h1 {
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #0a3d66;
+    }
+    .login-card .sub {
+      margin: 8px 0 26px;
+      font-size: 14px;
+      color: #2a7fb8;
+    }
+    .login-card .field {
+      margin: 16px 0;
+    }
+    .login-card input {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-family: inherit;
+      color: #0a4d7f;
+      background: #f5f9fc;
+      border: 1px solid #cfe3f2;
+      border-radius: 0;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .login-card input::placeholder { color: #5aa7cf; }
+    .login-card input:focus {
+      border-color: #00b0ff;
+      background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(0, 176, 255, 0.15);
+    }
+    .login-card button {
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 0;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(120deg, #00c6ff, #0072ff);
+      box-shadow: 0 12px 26px rgba(0, 90, 200, 0.4);
+      transition: transform 0.18s, box-shadow 0.18s;
+    }
+    .login-card button:hover { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(0, 90, 200, 0.5); }
+    .login-card button:active { transform: scale(0.97); }
+    .login-card .msg {
+      min-height: 20px;
+      margin-top: 14px;
+      font-size: 13px;
+      color: #0a6ea8;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .login-card .msg.show { opacity: 1; }
+    .login-card .msg.err { color: #c0392b; }
+    .login-card .alt {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #2a7fb8;
+    }
+    .login-card .alt a {
+      color: #0072ff;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .login-card .alt a:hover { text-decoration: underline; }
+    .hidden { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .card-flip { transition: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="login-card" id="card">
+    <div class="card-flip">
+      <div class="face front">
+        <h1>Welcome Back</h1>
+        <p class="sub">Dive in to continue</p>
+        <form id="loginForm" autocomplete="off">
+          <div class="field">
+            <input type="text" placeholder="Username" required/>
+          </div>
+          <div class="field">
+            <input type="password" placeholder="Password" required/>
+          </div>
+          <button type="submit">Sign In</button>
+        </form>
+        <p class="alt" id="toSignup">New here? <a href="#">Sign Up</a></p>
+        <p class="msg" id="msg"></p>
+      </div>
+
+      <div class="face back">
+        <h1>Create Account</h1>
+        <p class="sub">Join the flow</p>
+        <form id="signupForm" autocomplete="off">
+          <div class="field">
+            <input type="text" placeholder="Username" required/>
+          </div>
+          <div class="field">
+            <input type="email" placeholder="Email" required/>
+          </div>
+          <div class="field">
+            <input type="password" placeholder="Password" required/>
+          </div>
+          <button type="submit">Create Account</button>
+        </form>
+        <p class="alt" id="toLogin">Already have an account? <a href="#">Sign In</a></p>
+        <p class="msg" id="smsg"></p>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="fx"></canvas>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const fxCanvas = document.getElementById('fx');
+    const fctx = fxCanvas.getContext('2d');
+    const card = document.getElementById('card');
+
+    // Load your uploaded image
+    const dolphinImage = new Image();
+    dolphinImage.src = '1000275369.png'; // Path to your uploaded PNG
+
+    let imageLoaded = false;
+    dolphinImage.onload = () => {
+      imageLoaded = true;
+    };
+
+    // Secondary swimmer on a straight path (kept faint for depth)
+    const fishImage = new Image();
+    let fishReady = false;
+    fishImage.onload = () => { fishReady = true; };
+    fishImage.src = 'f1.png';
+
+    let fishX = null;
+
+    // Second swimmer - same png, bigger size, same faint visibility
+    let bigFishX = null;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    let progress = 0;
+    let running = false; // dolphin stays stopped until Sign Up is clicked
+    let hasRun = false; // dolphin performs only a single dive, ever
+    let pendingFlipTarget = null; // 'signup' or 'login' - face switch applied when the dolphin passes above
+    let endSplashed = false; // ensures the end water effect fires once, after the end position
+    const speed = 0.004; // Speed of the diving arc
+
+    // ---- Water splash / ripple effects ----
+    const splashes = [];
+
+    function spawnSplash(x, y, count = 28) {
+      // Flying water droplets
+      for (let i = 0; i < count; i++) {
+        splashes.push({
+          x: x + (Math.random() - 0.5) * 70,
+          y: y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: -(3 + Math.random() * 9),
+          r: 1.5 + Math.random() * 4,
+          life: 1
+        });
+      }
+      // Expanding ripple rings on the surface
+      for (let i = 0; i < 3; i++) {
+        splashes.push({ ripple: true, x: x, y: y, r: 8 + i * 12, vr: 4 - i * 0.8, life: 1 });
+      }
+      // Foam burst on the surface
+      for (let i = 0; i < 14; i++) {
+        splashes.push({
+          foam: true,
+          x: x + (Math.random() - 0.5) * 120,
+          y: y,
+          vx: (Math.random() - 0.5) * 2,
+          vy: -(0.5 + Math.random()),
+          r: 2 + Math.random() * 6,
+          life: 1
+        });
+      }
+    }
+
+    function drawSplashes(waterY) {
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const p = splashes[i];
+        if (p.ripple) {
+          p.r += p.vr;
+          p.vr *= 0.96;
+          p.life -= 0.02;
+          if (p.life <= 0 || p.vr < 0.2) { splashes.splice(i, 1); continue; }
+          fctx.strokeStyle = 'rgba(255,255,255,' + (p.life * 0.7).toFixed(3) + ')';
+          fctx.lineWidth = 2.5;
+          fctx.beginPath();
+          fctx.ellipse(p.x, p.y, p.r, p.r * 0.28, 0, 0, Math.PI * 2);
+          fctx.stroke();
+        } else if (p.foam) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= 0.02;
+          if (p.life <= 0) { splashes.splice(i, 1); continue; }
+          fctx.fillStyle = 'rgba(255,255,255,' + (p.life * 0.6).toFixed(3) + ')';
+          fctx.beginPath();
+          fctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          fctx.fill();
+        } else {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.4; // gravity
+          if (p.vy > 0 && p.y > waterY) { splashes.splice(i, 1); continue; }
+          p.life -= 0.016;
+          if (p.life <= 0) { splashes.splice(i, 1); continue; }
+          fctx.fillStyle = 'rgba(255,255,255,' + (p.life * 0.85).toFixed(3) + ')';
+          fctx.beginPath();
+          fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          fctx.fill();
+        }
+      }
+    }
+    // --------------------------------------
+
+    function animate() {
+      // Full blue background across the whole liquid
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      bgGrad.addColorStop(0, '#4fc3f7');
+      bgGrad.addColorStop(0.75, '#1976d2');
+      bgGrad.addColorStop(1, '#01579b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const waterLevel = canvas.height - 200; // start & end sit 200px above the bottom
+
+      // Effects layer must be cleared EVERY frame,
+      // otherwise the last splash frame stays frozen on screen
+      fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+      if (imageLoaded && running) {
+        // Trajectory setup (Right to Left)
+        const startX = canvas.width - 400;
+        const endX = 400;
+        const peakHeight = canvas.height * 0.20;
+
+        // X position (Right -> Left)
+        const currentX = startX - progress * (startX - endX);
+
+        // Parabolic height calculation
+        const normT = progress - 0.5; // Mid-point centered arc
+        const currentY = waterLevel - (1 - 4 * normT * normT) * (waterLevel - peakHeight);
+
+        // Calculate rotation angle along the parabolic arc
+        const dx = -(startX - endX);
+        const dy = 8 * normT * (waterLevel - peakHeight);
+        const angle = Math.atan2(dy, dx);
+
+        // Switch the card face exactly when the dolphin is above it (top of the arc)
+        if (pendingFlipTarget !== null && progress >= 0.5) {
+          card.classList.toggle('flipped', pendingFlipTarget === 'signup');
+          pendingFlipTarget = null;
+        }
+
+        fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+
+        // Dolphin becomes invisible once the end-point water effect has started
+        if (!endSplashed) {
+          fctx.save();
+
+          // Fade out completely BEFORE reaching the end point
+          const fadeStart = 0.86;
+          const alpha = progress > fadeStart ? Math.max(0, 1 - (progress - fadeStart) / 0.13) : 1;
+
+          if (alpha > 0) {
+            fctx.globalAlpha = alpha;
+
+            // Position and rotate
+            fctx.translate(currentX, currentY);
+            fctx.rotate(angle);
+
+            /* Note: Since the original image dolphin points towards the bottom-left,
+              we adjust the scale and offset to ensure full body visibility 
+              and smooth directional diving motion.
+            */
+            const renderWidth = 320;
+            const renderHeight = 180;
+
+            fctx.drawImage(
+              dolphinImage,
+              -renderWidth / 2,
+              -renderHeight / 2,
+              renderWidth,
+              renderHeight
+            );
+          }
+
+          fctx.restore();
+        }
+
+        // Increment loop
+        progress += speed;
+
+        // End effect fires exactly at the end point as the dive completes
+        if (progress >= 1 && !endSplashed) {
+          spawnSplash(endX, waterLevel);
+          endSplashed = true;
+        }
+
+        if (progress > 1.3) {
+          // Single dive finished - stop, never repeats
+          progress = 0;
+          endSplashed = false;
+          running = false;
+        }
+      }
+
+      // Water effects keep animating on the top layer (above the login form)
+      // even after the dive stops, until every particle has faded away
+      drawSplashes(waterLevel);
+
+      // Fish gliding along a straight path, reduced visibility for the water effect
+      if (fishReady) {
+        if (fishX === null) fishX = canvas.width + 150;
+        const fishY = canvas.height - 110;
+        fishX -= 2.2;
+        if (fishX < -150) fishX = canvas.width + 150;
+
+        ctx.save();
+        ctx.globalAlpha = 0.3;
+        ctx.drawImage(fishImage, fishX, fishY - 60, 140, 120);
+        ctx.restore();
+
+        // Bigger copy of the same png, same visibility
+        if (bigFishX === null) bigFishX = canvas.width * 0.6;
+        const bigY = canvas.height - 170;
+        bigFishX -= 1.3;
+        if (bigFishX < -300) bigFishX = canvas.width + 300;
+
+        ctx.save();
+        ctx.globalAlpha = 0.3;
+        ctx.drawImage(fishImage, bigFishX, bigY - 120, 280, 240);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    const msg = document.getElementById('msg');
+    const smsg = document.getElementById('smsg');
+    const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+
+    function showMsg(el, text, isErr) {
+      el.textContent = text;
+      el.classList.toggle('err', !!isErr);
+      el.classList.add('show');
+    }
+
+    function startDive(targetFace) {
+      if (!hasRun) {
+        // First and only time: dolphin dives, card switches when it passes above
+        running = true;
+        hasRun = true;
+        pendingFlipTarget = targetFace;
+        spawnSplash(canvas.width - 400, canvas.height - 200);
+      } else {
+        // Dolphin never repeats - just switch faces straight away
+        card.classList.toggle('flipped', targetFace === 'signup');
+      }
+    }
+
+    document.getElementById('toSignup').addEventListener('click', e => {
+      e.preventDefault();
+      startDive('signup');
+    });
+
+    document.getElementById('toLogin').addEventListener('click', e => {
+      e.preventDefault();
+      smsg.classList.remove('show');
+      startDive('login');
+    });
+
+    loginForm.addEventListener('submit', e => {
+      e.preventDefault();
+      showMsg(msg, 'Signed in — making a splash!');
+    });
+
+    signupForm.addEventListener('submit', e => {
+      e.preventDefault();
+      showMsg(smsg, 'Account created — dive in!');
+      setTimeout(() => {
+        card.classList.remove('flipped');
+        smsg.classList.remove('show');
+        signupForm.reset();
+      }, 1400);
+    });
+  </script>
+</body>
+</html>

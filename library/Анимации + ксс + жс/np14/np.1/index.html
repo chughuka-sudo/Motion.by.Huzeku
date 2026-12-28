@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:,">
+<title>Peacock · Auto-Draw Canvas Art</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="panel">
+  <div class="panel-head">
+    <div class="panel-title">AUTO DRAW</div>
+    <button id="btnHide" title="Hide panel">&#9666;</button>
+  </div>
+  <div class="panel-body">
+  <div class="btn-row">
+    <button id="btnStart">&#9654; Start</button>
+    <button id="btnPause">&#10074;&#10074; Pause</button>
+    <button id="btnReplay">&#8635; Replay</button>
+  </div>
+
+  <div class="ctl"><label>Drawing Speed</label><span id="valSpeed"></span></div>
+  <input type="range" id="ctlSpeed" min="0.2" max="3" step="0.1" value="1">
+
+  <div class="ctl"><label>Feather Density</label><span id="valFeather"></span></div>
+  <input type="range" id="ctlFeather" min="0.6" max="1.4" step="0.05" value="1">
+
+  <div class="ctl"><label>Feather Size</label><span id="valSize"></span></div>
+  <input type="range" id="ctlSize" min="0.6" max="1.6" step="0.05" value="1">
+
+  <div class="ctl"><label>Particle Density</label><span id="valParticle"></span></div>
+  <input type="range" id="ctlParticle" min="0.3" max="2" step="0.1" value="1">
+
+  <div class="ctl"><label>Glow Intensity</label><span id="valGlow"></span></div>
+  <input type="range" id="ctlGlow" min="0.4" max="2" step="0.1" value="0.5">
+
+  <div class="ctl"><label>Sparkle Amount</label><span id="valSparkle"></span></div>
+  <input type="range" id="ctlSparkle" min="0" max="2" step="0.1" value="1">
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

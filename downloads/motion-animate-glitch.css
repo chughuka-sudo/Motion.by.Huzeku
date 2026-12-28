@@ -1,0 +1,48 @@
+/* Extracted for animate-glitch from the supplied animation library. */
+.animate-glitch {
+  position: relative;
+  animation: glitch 3s infinite;
+}
+
+.animate-glitch::before,
+.animate-glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.animate-glitch::before {
+  color: #ff00ea;
+  animation: glitch-before 3s infinite;
+  clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+}
+
+.animate-glitch::after {
+  color: #00d4ff;
+  animation: glitch-after 3s infinite;
+  clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+}
+
+@keyframes glitch {
+  2%, 64%  { transform: translate(0); }
+  4%, 60%  { transform: translate(-2px, 0); }
+  62%      { transform: translate(0, 0) skew(0deg); }
+}
+
+@keyframes glitch-before {
+  2%  { transform: translate(-2px, 0); }
+  4%  { transform: translate(0, 0); }
+  50% { transform: translate(0, 0); }
+  62% { transform: translate(2px, 0); }
+  64% { transform: translate(0, 0); }
+}
+
+@keyframes glitch-after {
+  2%  { transform: translate(2px, 0); }
+  4%  { transform: translate(0, 0); }
+  50% { transform: translate(0, 0); }
+  62% { transform: translate(-2px, 0); }
+  64% { transform: translate(0, 0); }
+}

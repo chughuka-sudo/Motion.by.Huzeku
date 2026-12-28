@@ -1,0 +1,9 @@
+/* Extracted for animate-slide-in-down from the supplied animation library. */
+.animate-slide-in-down {
+  animation: slideInDown 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+@keyframes slideInDown {
+  from { transform: translateY(-100%); }
+  to   { transform: translateY(0); }
+}

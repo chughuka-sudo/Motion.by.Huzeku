@@ -1,0 +1,9 @@
+/* Extracted for animate-zoom-out from the supplied animation library. */
+.animate-zoom-out {
+  animation: zoomOut 0.5s ease forwards;
+}
+
+@keyframes zoomOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.5); }
+}

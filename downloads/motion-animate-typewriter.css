@@ -1,0 +1,21 @@
+/* Extracted for animate-typewriter from the supplied animation library. */
+.animate-typewriter {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  border-right: 2px solid currentColor;
+  width: 0;
+  animation:
+    typing 3s steps(30, end) forwards,
+    blink 0.8s step-end infinite;
+}
+
+@keyframes typing {
+  from { width: 0; }
+  to   { width: 100%; }
+}
+
+@keyframes blink {
+  0%, 100% { border-color: currentColor; }
+  50%       { border-color: transparent; }
+}

@@ -1,0 +1,9 @@
+/* Extracted for animate-letter-expand from the supplied animation library. */
+.animate-letter-expand {
+  animation: letterExpand 1s ease forwards;
+}
+
+@keyframes letterExpand {
+  from { letter-spacing: -0.5em; opacity: 0; }
+  to   { letter-spacing: normal; opacity: 1; }
+}

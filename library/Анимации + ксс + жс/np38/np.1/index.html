@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hungry Bin – Delete Button</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg1: #000000; --bg2: #000000; --ink: #1c1e30; --muted: #666c8a; --line: #c4c9e2;
+    --font: 'Fredoka', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    box-sizing: border-box;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg1: #000000; --bg2: #000000; --ink: #f1f2fb; --muted: #949abb; --line: #3a3e5e; }
+  }
+  :root[data-theme="dark"] { --bg1: #000000; --bg2: #000000; --ink: #f1f2fb; --muted: #949abb; --line: #3a3e5e; }
+  html { height: 100%; scroll-padding-top: env(safe-area-inset-top, 0px); background: var(--bg1); }
+  body {
+    margin: 0; height: 100%; overflow: hidden; display: grid; place-items: center;
+    background: var(--bg1);
+    color: var(--ink); font-family: var(--font);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .frame { position: relative; }
+  .stage { position: absolute; left: 0; top: 0; width: 360px; height: 560px; transform-origin: 0 0; }
+  svg#scene { display: block; overflow: visible; }
+
+  /* ---------- Delete button ---------- */
+  .del {
+    position: absolute; left: 50%; top: 414px; height: 56px; width: 176px; margin-left: -88px;
+    border: 0; border-radius: 28px; color: #fff; cursor: pointer;
+    background: linear-gradient(180deg, #ff6478 0%, #ff3b57 55%, #dc2148 100%);
+    font: 600 18px/1 var(--font); letter-spacing: .2px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 26px rgba(255, 59, 87, .42), inset 0 1px 0 rgba(255, 255, 255, .38);
+    transition: width .4s cubic-bezier(.7, 0, .25, 1), margin-left .4s cubic-bezier(.7, 0, .25, 1),
+                border-radius .4s cubic-bezier(.7, 0, .25, 1), transform .15s ease, filter .2s;
+  }
+  .del::after {
+    content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #ff3b57;
+    pointer-events: none; animation: ring 2.4s ease-out infinite;
+  }
+  .del:hover { filter: brightness(1.06); }
+  .del:active { transform: scale(.95); }
+  .del:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .del .label { overflow: hidden; white-space: nowrap; max-width: 100px; margin-left: 10px;
+                transition: max-width .4s cubic-bezier(.7, 0, .25, 1), margin-left .4s, opacity .18s; }
+  .del .lidg { transform-origin: 4px 7px; transition: transform .22s cubic-bezier(.3, 1.6, .5, 1); }
+  .del:hover .lidg { transform: rotate(-18deg) translateY(-1px); }
+  .del.morph { width: 56px; margin-left: -28px; border-radius: 50%; }
+  .del.morph::after { display: none; }
+  .del.morph .label { max-width: 0; margin-left: 0; opacity: 0; }
+  .del.morph .ico { animation: spin .5s cubic-bezier(.6, 0, .3, 1); }
+  .del.pop { animation: popout .22s ease-out forwards; }
+  .del.gone { visibility: hidden; pointer-events: none; }
+  .del.reborn { animation: reborn .5s cubic-bezier(.3, 1.7, .5, 1); }
+  @keyframes ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.32, 1.7); opacity: 0; } }
+  @keyframes spin { 0% { transform: rotate(0) scale(1); } 60% { transform: rotate(280deg) scale(.8); } 100% { transform: rotate(360deg) scale(1); } }
+  @keyframes popout { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.6); opacity: 0; } }
+  @keyframes reborn { 0% { transform: scale(.2); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+  /* ---------- Caption ---------- */
+  .cap {
+    position: absolute; left: 0; right: 0; top: 496px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--muted); font: 500 15px/1.25 var(--font); text-align: center; transition: opacity .25s;
+  }
+  .restore {
+    font: 600 14px/1 var(--font); padding: 9px 18px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--line); background: transparent; color: var(--ink);
+    transition: background .15s, transform .15s;
+  }
+  .restore[hidden] { display: none; }
+  .restore:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+  .restore:active { transform: scale(.96); }
+  .restore:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* SVG bits */
+  .ao { fill: none; stroke: #5c0c26; stroke-linecap: round; }
+  .ai { fill: none; stroke: #a3173f; stroke-linecap: round; }
+  .fo { fill: none; stroke: #c3c8de; stroke-linecap: round; stroke-width: 12.5; }
+  .fi { fill: none; stroke: #fff; stroke-linecap: round; stroke-width: 9; }
+  .palm { fill: #fff; stroke: #c3c8de; stroke-width: 2; }
+  .word { font: 700 26px var(--font); fill: #ffd84d; stroke: #7a1027; stroke-width: 6px; paint-order: stroke; stroke-linejoin: round; }
+  .fname { font: 600 10.5px var(--font); fill: #6b7391; }
+  .fbadge { font: 700 8.5px var(--font); fill: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .del::after { animation: none; }
+    .del, .del .label { transition-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<main class="frame" id="frame">
+  <div class="stage" id="stage">
+    <svg id="scene" viewBox="0 0 360 560" width="360" height="560" role="img" aria-label="A hungry dustbin character eating a file">
+      <defs>
+        <linearGradient id="gBody" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#ff7d8c"/><stop offset=".42" stop-color="#ff3d59"/><stop offset="1" stop-color="#d31c46"/>
+        </linearGradient>
+        <linearGradient id="gLid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ff5c74"/><stop offset="1" stop-color="#c81c45"/>
+        </linearGradient>
+        <radialGradient id="gShadow">
+          <stop offset="0" stop-color="#000" stop-opacity=".4"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="fShadow" x="-30%" y="-30%" width="160%" height="170%">
+          <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".3"/>
+        </filter>
+        <clipPath id="mClip"><path id="mClipPath" d=""/></clipPath>
+      </defs>
+
+      <g id="world">
+        <ellipse id="shadow" cx="0" cy="0" rx="78" ry="9" fill="url(#gShadow)" opacity="0"/>
+
+        <!-- ================= THE BIN ================= -->
+        <g id="binWrap" transform="translate(180 470)" style="display:none">
+          <g id="bin">
+            <path d="M-76 -170L76 -170L63 -14Q61 0 47 0L-47 0Q-61 0 -63 -14Z" fill="url(#gBody)" stroke="#a5153b" stroke-width="3" stroke-linejoin="round"/>
+            <g stroke="#fff" stroke-opacity=".17" stroke-width="5" stroke-linecap="round">
+              <line x1="-63" y1="-152" x2="-54" y2="-22"/><line x1="63" y1="-152" x2="54" y2="-22"/>
+            </g>
+
+            <!-- eyes -->
+            <g transform="translate(-27 -128)">
+              <g class="eyeOpen"><circle r="13" fill="#fff"/><g class="pupil"><circle r="6.8" fill="#24132b"/><circle cx="2.2" cy="-2.4" r="2.3" fill="#fff"/></g></g>
+              <path class="eyeHappy" d="M-11 4Q0 -11 11 4" fill="none" stroke="#24132b" stroke-width="5" stroke-linecap="round" opacity="0"/>
+            </g>
+            <g transform="translate(27 -128)">
+              <g class="eyeOpen"><circle r="13" fill="#fff"/><g class="pupil"><circle r="6.8" fill="#24132b"/><circle cx="2.2" cy="-2.4" r="2.3" fill="#fff"/></g></g>
+              <path class="eyeHappy" d="M-11 4Q0 -11 11 4" fill="none" stroke="#24132b" stroke-width="5" stroke-linecap="round" opacity="0"/>
+            </g>
+            <ellipse class="cheek" cx="-50" cy="-98" rx="10" ry="6.5" fill="#ffb3c0" opacity=".3"/>
+            <ellipse class="cheek" cx="50" cy="-98" rx="10" ry="6.5" fill="#ffb3c0" opacity=".3"/>
+
+            <!-- mouth (dead centre) -->
+            <path id="mouth" d="" fill="#3a0c1a" stroke="#3a0c1a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+            <g clip-path="url(#mClip)">
+              <ellipse id="tongue" cx="0" cy="-50" rx="17" ry="10" fill="#ff8a9b"/>
+              <rect class="tooth" x="-17" y="-110" width="16" height="15" rx="4" fill="#fff"/>
+              <rect class="tooth" x="1" y="-110" width="16" height="15" rx="4" fill="#fff"/>
+            </g>
+
+            <!-- lid -->
+            <g id="lid">
+              <rect x="-14" y="-206" width="28" height="17" rx="8" fill="#a5153b"/>
+              <rect x="-92" y="-190" width="184" height="22" rx="11" fill="url(#gLid)" stroke="#a5153b" stroke-width="3"/>
+              <rect x="-80" y="-186" width="88" height="5" rx="2.5" fill="#fff" opacity=".28"/>
+            </g>
+          </g>
+        </g>
+
+        <!-- ================= THE FILE ================= -->
+        <g id="fileLayer">
+          <g id="file" transform="translate(180 112)">
+            <g filter="url(#fShadow)">
+              <path d="M-50 -50Q-50 -62 -38 -62L20 -62L50 -32L50 50Q50 62 38 62L-38 62Q-50 62 -50 50Z" fill="#fff" stroke="#c9cfe4" stroke-width="2" stroke-linejoin="round"/>
+            </g>
+            <path d="M20 -62L20 -40Q20 -32 28 -32L50 -32Z" fill="#e3e7f5" stroke="#c9cfe4" stroke-width="2" stroke-linejoin="round"/>
+            <rect x="-40" y="-52" width="32" height="15" rx="4" fill="#ff4d5e"/>
+            <text class="fbadge" x="-24" y="-41.2" text-anchor="middle">PDF</text>
+            <rect x="-40" y="-27" width="62" height="6" rx="3" fill="#d5d9e8"/>
+            <rect x="-40" y="-17" width="42" height="6" rx="3" fill="#e0e3ef"/>
+            <g transform="translate(0 6)">
+              <circle class="fEye" cx="-14" cy="0" r="6.5" fill="#fff" stroke="#2b2f4a" stroke-width="1.8"/>
+              <circle class="fEye" cx="14" cy="0" r="6.5" fill="#fff" stroke="#2b2f4a" stroke-width="1.8"/>
+              <circle class="fPupil" cx="-14" cy="0" r="3" fill="#2b2f4a"/>
+              <circle class="fPupil" cx="14" cy="0" r="3" fill="#2b2f4a"/>
+              <path id="fMouth" d="M-9 17Q0 26 9 17" fill="none" stroke="#2b2f4a" stroke-width="2.6" stroke-linecap="round"/>
+              <path id="fDrop" d="M32 -10C37 -2 38 2 32 4C26 2 27 -2 32 -10Z" fill="#6cc7ff" opacity="0"/>
+            </g>
+            <text class="fname" x="0" y="52" text-anchor="middle">report.pdf</text>
+            <path id="fOverlay" d="M-50 -50Q-50 -62 -38 -62L20 -62L50 -32L50 50Q50 62 38 62L-38 62Q-50 62 -50 50Z" fill="#2a0810" opacity="0"/>
+          </g>
+        </g>
+
+        <!-- ================= ARMS ================= -->
+        <g id="arms" style="display:none">
+          <g id="armL"><path class="ao"/><path class="ai"/><g class="hand"><path class="fo"/><circle class="palm" r="14"/><path class="fi"/></g></g>
+          <g id="armR"><path class="ao"/><path class="ai"/><g class="hand"><path class="fo"/><circle class="palm" r="14"/><path class="fi"/></g></g>
+        </g>
+
+        <g id="fxLayer"></g>
+      </g>
+    </svg>
+
+    <button class="del" id="delBtn" type="button" aria-label="Delete report.pdf">
+      <svg class="ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="lidg"><path d="M4 7h16"/><path d="M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/></g>
+        <path d="M6 7l1 12.2A2 2 0 0 0 9 21h6a2 2 0 0 0 2-1.8L18 7"/>
+        <path d="M10 11v6M14 11v6"/>
+      </svg>
+      <span class="label">Delete</span>
+    </button>
+
+    <div class="cap" id="cap" aria-live="polite">
+      <span id="capText">Tap Delete to feed the bin.</span>
+      <button class="restore" id="restore" type="button" hidden>Restore file</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const stage = $('#stage'), frame = $('#frame'), world = $('#world');
+const binWrap = $('#binWrap'), bin = $('#bin'), lid = $('#lid'), shadow = $('#shadow'), armsG = $('#arms');
+const eyeOpens = $$('.eyeOpen'), pupils = $$('.pupil'), happies = $$('.eyeHappy'), cheeks = $$('.cheek');
+const mouth = $('#mouth'), mClip = $('#mClipPath'), tongue = $('#tongue'), teeth = $$('.tooth');
+const fileEl = $('#file'), fOverlay = $('#fOverlay'), fEyes = $$('.fEye'), fPupils = $$('.fPupil'), fMouth = $('#fMouth'), fDrop = $('#fDrop');
+const fxLayer = $('#fxLayer');
+const btn = $('#delBtn'), cap = $('#cap'), capText = $('#capText'), restoreBtn = $('#restore');
+const arms = { r: mkArm($('#armR')), l: mkArm($('#armL')) };
+function mkArm(g) {
+  return { ao: g.querySelector('.ao'), ai: g.querySelector('.ai'), hand: g.querySelector('.hand'), fo: g.querySelector('.fo'), fi: g.querySelector('.fi') };
+}
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+
+/* ---------- fit the 360x560 stage to any screen ---------- */
+function fit() {
+  const s = Math.min(1.3, (innerWidth - 20) / 360, (innerHeight - 20) / 560);
+  stage.style.transform = `scale(${s})`;
+  frame.style.width = 360 * s + 'px';
+  frame.style.height = 560 * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- animation state ---------- */
+const F = { x: 180, y: 112 };           // file's home position
+const S = {
+  bs: 0, sx: 1, sy: 1, tilt: 0, hop: 0, lidLift: 0, lidRot: 0,
+  mouthH: 0, smile: 1, mw: 30, tongue: 0,
+  lookX: 0, lookY: 0, blink: 0, happy: 0, wide: 1, cheek: .3,
+  rw: 0, rpx: 86, rpy: -38, rwx: 270, rwy: 432, rg: .35,
+  lw: 0, lpx: -86, lpy: -38, lwx: 90, lwy: 432, lg: .35,
+  carry: 0,
+  fx: F.x, fy: F.y, fs: 1, frot: 0, fop: 1, fdark: 0, fscare: 0, fshake: 0, fidle: 1,
+  idle: false, shake: 0
+};
+const B = { sx: 1, sy: 1, tilt: 0, hop: 0 };
+const H = { r: [270, 432], l: [90, 432] };
+let carryW = 0, T = 0;
+
+function binPt(lx, ly) {
+  const x = lx * B.sx, y = ly * B.sy, r = B.tilt * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+  return [180 + x * c - y * s, 470 + x * s + y * c - B.hop];
+}
+
+/* ---------- easing + tween engine ---------- */
+const ease = {
+  lin: t => t,
+  outCubic: t => 1 - Math.pow(1 - t, 3),
+  inCubic: t => t * t * t,
+  inOutCubic: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  outBack: t => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); },
+  inBack: t => { const c1 = 1.70158, c3 = c1 + 1; return c3 * t * t * t - c1 * t * t; },
+  outElastic: t => t === 0 ? 0 : t === 1 ? 1 : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * (2 * Math.PI) / 3) + 1,
+  outBounce: t => { const n = 7.5625, d = 2.75;
+    if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + .75;
+    if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375; return n * (t -= 2.625 / d) * t + .984375; }
+};
+const tweens = [];
+function to(props, dur, e = 'outCubic', delay = 0) {
+  return new Promise(res => tweens.push({ props, dur, f: ease[e], start: performance.now() + delay, res, init: false }));
+}
+function drive(dur, fn) {
+  return new Promise(res => tweens.push({ custom: fn, dur, start: performance.now(), res, init: true }));
+}
+const wait = ms => to({}, ms, 'lin');
+function stepTweens(now) {
+  for (let i = 0; i < tweens.length; i++) {
+    const tw = tweens[i];
+    if (now < tw.start) continue;
+    if (!tw.init) { tw.from = {}; for (const k in tw.props) tw.from[k] = S[k]; tw.init = true; }
+    let k = (now - tw.start) / tw.dur; const done = k >= 1; if (done) k = 1;
+    if (tw.custom) tw.custom(k, (now - tw.start) / 1000);
+    else { const e = tw.f(k); for (const key in tw.props) S[key] = tw.from[key] + (tw.props[key] - tw.from[key]) * e; }
+    if (done) { tweens.splice(i, 1); i--; tw.res(); }
+  }
+}
+
+/* ---------- particles: dust, crumbs, rings, comic words ---------- */
+const parts = [];
+function mkEl(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+function add(el, p) { fxLayer.appendChild(el); p.el = el; p.age = 0; parts.push(p); }
+function dot(x, y, vx, vy, r, fill, life, g = 500) {
+  add(mkEl('circle', { cx: x, cy: y, r, fill }), { type: 'dot', x, y, vx, vy, r, life, g, rot: 0, vr: 0 });
+}
+function paper(x, y, vx, vy, s, fill, life) {
+  add(mkEl('rect', { x: -s / 2, y: -s * .35, width: s, height: s * .7, rx: 1, fill }), { type: 'paper', x, y, vx, vy, life, g: 650, rot: rnd(0, 360), vr: rnd(-560, 560) });
+}
+function ring(x, y, r0, r1, stroke, life, w = 4) {
+  add(mkEl('circle', { cx: x, cy: y, r: r0, fill: 'none', stroke, 'stroke-width': w }), { type: 'ring', x, y, vx: 0, vy: 0, r0, r1, w, life, g: 0, rot: 0, vr: 0 });
+}
+function cloud(x, y, vx, vy, r0, r1, fill, life) {
+  add(mkEl('circle', { cx: x, cy: y, r: r0, fill }), { type: 'cloud', x, y, vx, vy, r0, r1, life, g: -20, rot: 0, vr: 0 });
+}
+function star(x, y, vx, vy, s, fill, life) {
+  add(mkEl('path', { d: 'M0 -6L1.8 -1.8L6 0L1.8 1.8L0 6L-1.8 1.8L-6 0L-1.8 -1.8Z', fill }), { type: 'star', x, y, vx, vy, s, life, g: 260, rot: rnd(0, 90), vr: rnd(-200, 200) });
+}
+function pop(x, y, str, rot = rnd(-10, 10)) {
+  const t = mkEl('text', { class: 'word', 'text-anchor': 'middle' }); t.textContent = str;
+  add(t, { type: 'text', x, y, vx: 0, vy: -46, life: .95, g: 0, rot, vr: 0 });
+}
+function stepParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.age += dt; const k = p.age / p.life;
+    if (k >= 1) { p.el.remove(); parts.splice(i, 1); continue; }
+    p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+    const e = p.el;
+    switch (p.type) {
+      case 'dot': e.setAttribute('cx', p.x); e.setAttribute('cy', p.y); e.setAttribute('r', Math.max(.1, p.r * (1 - k * .7))); e.setAttribute('opacity', 1 - k * k * k); break;
+      case 'paper': e.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${p.rot})`); e.setAttribute('opacity', k > .65 ? (1 - k) / .35 : 1); break;
+      case 'ring': e.setAttribute('r', lerp(p.r0, p.r1, ease.outCubic(k))); e.setAttribute('opacity', 1 - k); e.setAttribute('stroke-width', Math.max(.2, p.w * (1 - k))); break;
+      case 'cloud': e.setAttribute('cx', p.x); e.setAttribute('cy', p.y); e.setAttribute('r', lerp(p.r0, p.r1, ease.outCubic(k))); e.setAttribute('opacity', (1 - k) * .75); break;
+      case 'star': e.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.s * (1 - k * .6)})`); e.setAttribute('opacity', 1 - k * k); break;
+      case 'text': { const sc = k < .22 ? ease.outBack(k / .22) * 1.1 : 1.1 - (k - .22) * .1;
+        e.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${sc})`); e.setAttribute('opacity', k > .68 ? (1 - k) / .32 : 1); break; }
+    }
+  }
+}
+
+/* ---------- drawing ---------- */
+function fingersD(g) {
+  let d = '';
+  [-1, 0, 1].forEach(i => {
+    const tx = lerp(i * 12, i * 5, g), ty = lerp(i === 0 ? -31 : -27, -17, g);
+    d += `M${i * 7} -9L${tx} ${ty}`;
+  });
+  d += `M-11 -1L${lerp(-25, -13, g)} ${lerp(-11, -9, g)}`;
+  return d;
+}
+function handPos(side) {
+  const w = S[side + 'w'], loc = binPt(S[side + 'px'], S[side + 'py']);
+  return [lerp(loc[0], S[side + 'wx'], w), lerp(loc[1], S[side + 'wy'], w)];
+}
+function drawArm(a, sh, h, dir, grip, mirror, cw) {
+  const dx = h[0] - sh[0], dy = h[1] - sh[1], len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len, ny = dx / len;
+  if (nx * dir < 0) { nx = -nx; ny = -ny; }
+  const sag = Math.min(64, len * .2 + 8);
+  const cx = sh[0] + dx / 2 + nx * sag, cy = sh[1] + dy / 2 + ny * sag;
+  const d = `M${sh[0].toFixed(1)} ${sh[1].toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${h[0].toFixed(1)} ${h[1].toFixed(1)}`;
+  a.ao.setAttribute('d', d); a.ai.setAttribute('d', d);
+  a.ao.setAttribute('stroke-width', (17 * S.bs).toFixed(2)); a.ai.setAttribute('stroke-width', (11.5 * S.bs).toFixed(2));
+  let th = Math.atan2(h[1] - cy, h[0] - cx) * 180 / Math.PI + 90;
+  th = ((th + 540) % 360) - 180;
+  th = th * (1 - cw) + S.frot * .4 * cw;
+  a.hand.setAttribute('transform', `translate(${h[0].toFixed(1)} ${h[1].toFixed(1)}) rotate(${th.toFixed(1)}) scale(${(mirror * S.bs).toFixed(3)} ${S.bs.toFixed(3)})`);
+  const fd = fingersD(grip); a.fo.setAttribute('d', fd); a.fi.setAttribute('d', fd);
+}
+
+let nextBlink = 2, blinkT = -1;
+function autoBlink(dt) {
+  if (blinkT < 0 && T > nextBlink) blinkT = 0;
+  if (blinkT >= 0) { blinkT += dt; const k = blinkT / .16; if (k >= 1) { blinkT = -1; nextBlink = T + rnd(2, 4.5); return 0; } return 1 - Math.abs(k * 2 - 1); }
+  return 0;
+}
+
+function render(dt) {
+  S.shake *= Math.pow(.0008, dt);
+  world.setAttribute('transform', `translate(${((Math.random() - .5) * S.shake).toFixed(2)} ${((Math.random() - .5) * S.shake).toFixed(2)})`);
+
+  const vis = S.bs > .004;
+  binWrap.style.display = vis ? '' : 'none';
+  armsG.style.display = vis ? '' : 'none';
+
+  /* bin body */
+  const br = S.idle ? Math.sin(T * 2.6) * .012 : 0;
+  B.sx = S.sx * (1 - br * .7) * S.bs; B.sy = S.sy * (1 + br) * S.bs; B.tilt = S.tilt; B.hop = S.hop;
+  bin.setAttribute('transform', `translate(0 ${-S.hop}) rotate(${S.tilt}) scale(${B.sx.toFixed(4)} ${B.sy.toFixed(4)})`);
+  const sk = Math.max(0, S.bs * (1 - S.hop / 110));
+  shadow.setAttribute('transform', `translate(180 474) scale(${sk} ${sk})`);
+  shadow.setAttribute('opacity', clamp(S.bs, 0, 1));
+  lid.setAttribute('transform', `translate(0 ${-S.lidLift}) rotate(${S.lidRot} -86 -172)`);
+
+  /* eyes */
+  const bl = S.happy > .5 ? 0 : Math.max(S.blink, autoBlink(dt));
+  eyeOpens.forEach(e => { e.setAttribute('transform', `scale(${S.wide} ${(S.wide * Math.max(.06, 1 - bl)).toFixed(3)})`); e.setAttribute('opacity', 1 - S.happy); });
+  pupils.forEach(p => p.setAttribute('transform', `translate(${(S.lookX * 4.6).toFixed(2)} ${(S.lookY * 4.6).toFixed(2)})`));
+  happies.forEach(h => h.setAttribute('opacity', S.happy));
+  cheeks.forEach(c => { c.setAttribute('opacity', (.25 + .35 * S.cheek).toFixed(2)); c.setAttribute('rx', (10 + 3 * S.cheek).toFixed(1)); });
+
+  /* mouth */
+  const h = S.mouthH, w = S.mw + h * .2, y = -80;
+  const sm = S.smile * 12 * Math.max(0, 1 - h / 26);
+  const t = sm - h * .9, b = sm + h * 1.5;
+  const d = `M${-w} ${y}C${-w * .72} ${y + t} ${w * .72} ${y + t} ${w} ${y}C${w * .85} ${y + b} ${-w * .85} ${y + b} ${-w} ${y}Z`;
+  mouth.setAttribute('d', d); mClip.setAttribute('d', d);
+  const topMid = y + .75 * t, botMid = y + .75 * b, vo = clamp((h - 5) / 8, 0, 1);
+  tongue.setAttribute('cx', (Math.sin(T * 9) * S.tongue * 2).toFixed(2)); tongue.setAttribute('cy', (botMid - 5).toFixed(1)); tongue.setAttribute('opacity', vo);
+  teeth.forEach(tt => { tt.setAttribute('y', (topMid - 6).toFixed(1)); tt.setAttribute('opacity', vo); });
+
+  /* file */
+  const fb = Math.sin(T * 2) * 3 * S.fidle;
+  const fX = S.fx + Math.sin(T * 70) * S.fshake, fY = S.fy + fb + Math.cos(T * 83) * S.fshake * .6;
+  fileEl.setAttribute('transform', `translate(${fX.toFixed(2)} ${fY.toFixed(2)}) rotate(${(S.frot + Math.sin(T * 1.4) * 1.6 * S.fidle).toFixed(2)}) scale(${Math.max(.001, S.fs).toFixed(3)})`);
+  fileEl.setAttribute('opacity', S.fop);
+  fOverlay.setAttribute('opacity', S.fdark);
+  const sc = S.fscare;
+  fEyes.forEach(e => e.setAttribute('r', (6.5 + 1.6 * sc).toFixed(2)));
+  fPupils.forEach(p => { p.setAttribute('r', (3 - 1.2 * sc).toFixed(2)); p.setAttribute('cy', (sc * 2.2).toFixed(2)); });
+  fMouth.setAttribute('d', `M-9 17Q0 ${(26 - 17 * sc).toFixed(1)} 9 17`);
+  fDrop.setAttribute('opacity', sc); fDrop.setAttribute('transform', `translate(0 ${(Math.sin(T * 8) * 1.5 + sc * 3).toFixed(1)})`);
+
+  /* arms */
+  carryW += (S.carry - carryW) * Math.min(1, dt * 16);
+  const shR = binPt(64, -85), shL = binPt(-64, -85);
+  let hr = handPos('r'); const hl = handPos('l');
+  if (S.carry) hr = [fX + 18 * S.fs, fY + 58 * S.fs];
+  H.r = hr; H.l = hl;
+  drawArm(arms.r, shR, hr, 1, S.rg, 1, carryW);
+  drawArm(arms.l, shL, hl, -1, S.lg, -1, 0);
+}
+
+let last = performance.now();
+function frameLoop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  stepTweens(now); stepParts(dt); render(dt);
+  requestAnimationFrame(frameLoop);
+}
+requestAnimationFrame(frameLoop);
+
+/* ---------- helpers for sequences ---------- */
+const PAPER = ['#ffffff', '#e3e7f5', '#c9cfe4', '#ff4d5e', '#ffffff'];
+const WORDS = ['CRUNCH!', 'NOM!', 'MUNCH!', 'CHOMP!'];
+let beat = 0;
+
+function setCap(txt, showRestore = false) {
+  cap.style.opacity = 0;
+  setTimeout(() => { capText.textContent = txt; restoreBtn.hidden = !showRestore; cap.style.opacity = 1; }, 190);
+}
+function dust(n = 8) {
+  for (let i = 0; i < n; i++) {
+    const dir = i % 2 ? 1 : -1;
+    cloud(180 + dir * rnd(30, 60), 466, dir * rnd(30, 80), -rnd(6, 24), rnd(5, 9), rnd(14, 24), '#c2c7de', rnd(.5, .8));
+  }
+}
+async function hop(hh = 24) {
+  await to({ sy: .84, sx: 1.1 }, 170);
+  await Promise.all([to({ hop: hh }, 220, 'outCubic'), to({ sy: 1.1, sx: .93 }, 220)]);
+  await to({ hop: 0 }, 230, 'inCubic');
+  S.shake = 3; dust(8);
+  await to({ sy: .9, sx: 1.07 }, 80);
+  await to({ sy: 1, sx: 1 }, 420, 'outElastic');
+}
+function freeHand(side) {
+  const p = H[side];
+  S[side + 'wx'] = p[0]; S[side + 'wy'] = p[1]; S[side + 'w'] = 1;
+}
+async function retreat(side) {
+  const p = binPt(side === 'r' ? 86 : -86, -38);
+  await to({ [side + 'wx']: p[0], [side + 'wy']: p[1], [side + 'g']: .35 }, 520, 'inOutCubic');
+  S[side + 'w'] = 0;
+}
+function chewBeat() {
+  const [mx, my] = binPt(0, -72);
+  S.shake = Math.max(S.shake, 2.6);
+  const n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < n; i++) {
+    const dir = Math.random() < .5 ? -1 : 1;
+    paper(mx + dir * rnd(6, 22), my + rnd(-6, 8), dir * rnd(50, 150), -rnd(140, 260), rnd(4, 8), pick(PAPER), rnd(.7, 1.1));
+  }
+  if (beat % 2 === 0) pop(180 + (beat % 4 === 0 ? -1 : 1) * rnd(92, 112), 330 + rnd(-16, 12), WORDS[(beat / 2) % WORDS.length]);
+  beat++;
+}
+function resetBin() {
+  Object.assign(S, {
+    sx: 1, sy: 1, tilt: 0, hop: 0, lidLift: 0, lidRot: 0, mouthH: 0, smile: 1, mw: 30, tongue: 0,
+    lookX: 0, lookY: 0, blink: 0, happy: 0, wide: 1, cheek: .3,
+    rw: 0, rpx: 86, rpy: -38, rg: .35, lw: 0, lpx: -86, lpy: -38, lg: .35,
+    carry: 0, fx: F.x, fy: F.y, fs: 1, frot: 0, fop: 1, fdark: 0, fscare: 0, fshake: 0, idle: false
+  });
+}
+
+/* ---------- THE SHOW ---------- */
+let state = 'idle';
+
+async function run() {
+  if (state !== 'idle') return;
+  state = 'running'; btn.disabled = true;
+  setCap('');
+  cap.style.opacity = 0;
+
+  if (RM.matches) {                       // reduced-motion: simple, calm version
+    btn.classList.add('gone');
+    await to({ fop: 0, fscare: .6 }, 300);
+    state = 'done'; setCap('report.pdf was deleted.', true);
+    return;
+  }
+
+  /* 1 — button collapses, then turns into the bin */
+  to({ fidle: 0 }, 300);
+  btn.classList.add('morph');
+  await wait(440);
+  btn.classList.add('pop');
+  ring(180, 442, 8, 72, '#ff6b7a', .55, 5);
+  ring(180, 442, 4, 46, '#ffffff', .4, 3);
+  for (let i = 0; i < 18; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 150;
+    dot(180, 442, Math.cos(a) * sp, Math.sin(a) * sp - 40, 3 + Math.random() * 4, pick(['#ff6b7a', '#ff3d59', '#ffd1d8', '#fff']), .6 + Math.random() * .3, 420);
+  }
+  dust(10);
+  to({ bs: 1 }, 950, 'outElastic');
+  await wait(190);
+  btn.classList.add('gone');
+  await wait(560);
+  S.idle = true;
+
+  /* 2 — it spots the file */
+  await to({ lookY: -1, lookX: .1 }, 220);
+  to({ fscare: .55 }, 300);
+  await hop(24);
+
+  /* 3 — reaches up with its hand */
+  freeHand('r');
+  to({ tilt: 2.2, wide: 1.12 }, 500, 'inOutCubic');
+  await to({ rwx: F.x + 18, rwy: F.y + 58, rg: 0 }, 780, 'outBack');
+
+  /* 4 — grabs it (the file is NOT happy) */
+  await to({ rg: 1 }, 130);
+  S.carry = 1;
+  to({ fscare: 1, fshake: 1.7 }, 160);
+  to({ mouthH: 6, smile: .6 }, 300);
+  await wait(430);
+
+  /* 5 — drags it to the mouth in the middle of its belly */
+  to({ lidRot: -16, lidLift: 7, tilt: -3, lookY: .75, lookX: 0, mouthH: 32, smile: 0, tongue: 1 }, 700, 'outCubic', 120);
+  await drive(1000, k => {
+    const e = ease.inOutCubic(k), [mx, my] = binPt(0, -78);
+    S.fx = lerp(F.x, mx, e) + 34 * Math.sin(e * Math.PI) * (1 - .3 * e);
+    S.fy = lerp(F.y, my, e);
+    S.fs = lerp(1, .46, e);
+    S.frot = 12 * Math.sin(e * Math.PI * 2);
+  });
+
+  /* 6 — shoves it in, swallow, CHOMP */
+  await to({ fs: .36, frot: 0, fshake: .7 }, 230);
+  S.shake = 2;
+  S.carry = 0; freeHand('r');
+  to({ rg: 0 }, 140);
+  to({ fs: .05, fdark: 1, fshake: 0 }, 400, 'inCubic');
+  to({ fop: 0 }, 130, 'lin', 270);
+  const back = retreat('r');
+  await wait(240);
+  S.sx = 1.12; S.sy = .9;
+  S.shake = 6;
+  to({ mouthH: 0, smile: 1, tongue: 0 }, 110, 'inCubic');
+  pop(180 - 100, 335, 'CHOMP!', -8);
+  {
+    const [mx, my] = binPt(0, -72);
+    for (let i = 0; i < 7; i++) { const dir = i % 2 ? 1 : -1; paper(mx + dir * rnd(4, 20), my, dir * rnd(60, 170), -rnd(150, 280), rnd(4, 8), pick(PAPER), rnd(.7, 1.1)); }
+  }
+  to({ sx: 1, sy: 1, lidLift: 0, lidRot: 0, tilt: 0, wide: 1 }, 520, 'outElastic');
+  await back;
+
+  /* 7 — chewing */
+  setCap('nom nom nom…');
+  to({ happy: 1, cheek: 1, lookY: 0 }, 220);
+  beat = 0; let lastN = 0;
+  await drive(2700, (k, t) => {
+    const ph = t * Math.PI * 2 * 2.6, open = Math.max(0, Math.sin(ph)), cl = 1 - open;
+    const wg = ease.inOutCubic(clamp(t / .4, 0, 1));
+    S.mouthH = 2 + open * 17; S.smile = cl * .9; S.tongue = open;
+    S.sx = 1 + .04 * cl - .02 * open; S.sy = 1 - .025 * cl + .03 * open;
+    S.tilt = 2.4 * Math.sin(ph * .5);
+    S.hop = 2.2 * Math.abs(Math.sin(ph));
+    S.lidLift = 2 + 5 * open; S.lidRot = -2 - 4 * open;
+    S.cheek = .6 + .6 * cl;
+    S.lpx = lerp(-86, -32, wg) + 5 * Math.cos(ph * .5) * wg;     // left hand rubs belly
+    S.lpy = lerp(-38, -30, wg) + 4 * Math.sin(ph * .5) * wg;
+    const n = Math.floor(ph / Math.PI);
+    if (n !== lastN) { lastN = n; if (n % 2 === 1) chewBeat(); }
+  });
+
+  /* 8 — gulp… and a burp */
+  await to({ mouthH: 0, smile: 1, tongue: 0, sx: 1, sy: 1, tilt: 0, hop: 0, lidLift: 0, lidRot: 0, cheek: .8, lpx: -86, lpy: -38 }, 260);
+  await to({ sy: .93, sx: 1.05 }, 110);
+  await to({ sy: 1, sx: 1 }, 260, 'outBack');
+  await Promise.all([
+    to({ tilt: -5, mouthH: 20, mw: 15, smile: 0 }, 220),
+    to({ lidLift: 16, lidRot: -24 }, 170)
+  ]);
+  {
+    const [mx, my] = binPt(0, -80);
+    for (let i = 0; i < 5; i++) cloud(mx - 14 - i * 6, my - i * 4, -rnd(50, 90), -rnd(10, 40), 7 + i, 20 + i * 5, '#b9e6b0', rnd(.8, 1.1));
+    pop(180 - 96, 318, 'BURP!', -10);
+    S.shake = 4;
+  }
+  await wait(560);
+  await Promise.all([
+    to({ mouthH: 0, mw: 30, smile: 1, tilt: 0 }, 320, 'inOutCubic'),
+    to({ lidLift: 0, lidRot: 0 }, 480, 'outBounce')
+  ]);
+  S.shake = 2.5;
+  for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + (i - 2.5) * .5; star(180, 270, Math.cos(a) * rnd(60, 110), Math.sin(a) * rnd(90, 150), rnd(.9, 1.5), pick(['#ffd84d', '#fff', '#ffb3c0']), rnd(.8, 1.1)); }
+  await wait(260);
+
+  state = 'done';
+  setCap('report.pdf was eaten.', true);
+}
+
+async function restore() {
+  if (state !== 'done') return;
+  state = 'running';
+  restoreBtn.hidden = true;
+
+  if (RM.matches) {
+    await to({ fop: 1, fscare: 0 }, 300);
+    btn.classList.remove('gone', 'pop', 'morph'); btn.disabled = false;
+    state = 'idle'; setCap('Tap Delete to feed the bin.'); return;
+  }
+
+  cap.style.opacity = 0;
+  await Promise.all([
+    to({ mouthH: 30, smile: 0, happy: 0, tilt: -4, wide: 1.1, tongue: 1 }, 260),
+    to({ lidRot: -18, lidLift: 8 }, 260)
+  ]);
+  /* spit it back out */
+  const [mx, my] = binPt(0, -78);
+  Object.assign(S, { fx: mx, fy: my, fs: .05, fop: 1, fdark: 1, fscare: 1, frot: 0 });
+  pop(180 + 96, 320, 'PTOO!', 9);
+  S.shake = 4;
+  to({ mouthH: 0, smile: 1, tongue: 0, tilt: 0, lidRot: 0, lidLift: 0, lookX: -1, lookY: 0, wide: 1 }, 380, 'inOutCubic', 260);
+  await drive(850, k => {
+    const e = ease.outCubic(k);
+    S.fx = lerp(mx, F.x, e); S.fy = lerp(my, F.y, e) - 150 * Math.sin(k * Math.PI);
+    S.fs = lerp(.05, 1, e); S.fdark = Math.max(0, 1 - k * 4);
+    S.frot = 360 * e;
+  });
+  S.frot = 0; S.shake = 2; dust(0);
+  await to({ fscare: 0 }, 350);
+  to({ fidle: 1 }, 400);
+
+  /* bin folds back into the button */
+  await wait(200);
+  await to({ bs: 0 }, 420, 'inBack');
+  resetBin();
+  btn.classList.remove('pop', 'gone');
+  btn.classList.add('morph');
+  void btn.offsetWidth;
+  btn.classList.remove('morph');
+  btn.classList.add('reborn');
+  btn.addEventListener('animationend', () => btn.classList.remove('reborn'), { once: true });
+  btn.disabled = false;
+  state = 'idle';
+  setCap('Tap Delete to feed the bin.');
+}
+
+btn.addEventListener('click', run);
+restoreBtn.addEventListener('click', restore);
+})();
+</script>
+</body>
+</html>
