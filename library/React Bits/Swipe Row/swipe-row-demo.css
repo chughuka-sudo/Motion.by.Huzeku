@@ -1,0 +1,6 @@
+.swipe-row-demo { display: grid; gap: 12px; width: min(100%, 520px); padding: 16px; border-radius: 20px; background: #111827; color: #f9fafb; font-family: system-ui, sans-serif; }
+.swipe-row-demo__hint, .swipe-row-demo__empty { margin: 0; color: #a1a1aa; font-size: 13px; }
+.swipe-row-demo__list { display: grid; gap: 8px; }
+.swipe-row-demo__copy { display: grid; gap: 4px; min-width: 0; }
+.swipe-row-demo__copy strong { font-size: 14px; font-weight: 600; }
+.swipe-row-demo__copy span { color: #a1a1aa; font-size: 12px; }
