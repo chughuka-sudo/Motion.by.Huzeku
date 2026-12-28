@@ -8,7 +8,7 @@
     {id:'CSS Animations Showcase',name:'CSS Animations Showcase',icon:'▤'},{id:'CSS Animations Collection',name:'Motion Collection Demo',icon:'▧'}
   ];
   const PAGE_COPY={all:['Коллекция движения.','Все UI-анимации в одном месте. Выбирай, запускай, изучай код и забирай нужное.'],'Hover.css':['Hover.css.','Классические CSS hover-эффекты: трансформации, тени, границы и иконки.'],'Hover Masterclass':['Hover masterclass.','104 самостоятельных эффекта с кодом и индивидуальным скачиванием.'],'CSS Animations':['CSS motion.','Появления, повороты, текстовые эффекты, загрузчики и UI-движение.'],'CSS Animations Demo':['CSS Animations Demo.','Отдельные анимации, эффекты кнопок и наведений на изображения из CSS Animations.'],'UI Projects':['Живые интерфейсы.','Полноценные HTML/CSS/JS-проекты из исходного архива.'],'CSS Animations Showcase':['Showcase pages.','Демонстрационные страницы исходных CSS-коллекций.'],'CSS Animations Collection':['Motion collection.','Полная демонстрационная страница CSS Animations Collection.']};
-  let items=[],activeCatalog='all',activeCategory='all',showHidden=false,currentItem=null,codeText='',lastHiddenId=null,toastTimer=null,previewSerial=0;
+  let items=[],activeCatalog='all',activeCategory='all',showHidden=false,currentItem=null,codeText='',lastHiddenId=null,toastTimer=null,previewSerial=0,previewObserver=null;
   let hidden=new Set((()=>{try{const value=JSON.parse(localStorage.getItem(hiddenKey)||'[]');return Array.isArray(value)?value:[]}catch{return []}})());
   const enc=p=>String(p||'').split('/').map(encodeURIComponent).join('/');
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,8 +20,47 @@
     $('#catalog-nav').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{activeCatalog=b.dataset.cat;activeCategory='all';showHidden=false;render();setSidebarOpen(false)});$('#catalog-nav').querySelector('[data-hidden]').onclick=()=>{activeCatalog='all';activeCategory='all';showHidden=true;render();setSidebarOpen(false)};
   }
   function renderCategories(){const all=items.filter(x=>(showHidden?hidden.has(x.id):!hidden.has(x.id))&&(activeCatalog==='all'||x.catalog===activeCatalog));const cats=[...new Set(all.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));$('#category-nav').innerHTML=`<button class="category-item ${activeCategory==='all'?'active':''}" data-category="all"><span>Все категории</span><span class="nav-count">${all.length}</span></button>`+cats.map(c=>`<button class="category-item ${activeCategory===c?'active':''}" data-category="${esc(c)}"><span>${esc(c)}</span><span class="nav-count">${all.filter(x=>x.category===c).length}</span></button>`).join('');$('#category-nav').querySelectorAll('[data-category]').forEach(b=>b.onclick=()=>{activeCategory=b.dataset.category;render();setSidebarOpen(false)});$('#category-count').textContent=cats.length}
-  function cardVisual(item,i){const label={'Hover.css':'HOVER','Hover Masterclass':'CSS EFFECT','CSS Animations':'MOTION','CSS Animations Demo':'ANIMATION','UI Projects':'UI PROJECT','CSS Animations Showcase':'SHOWCASE','CSS Animations Collection':'COLLECTION'};const glyph=item.catalog==='UI Projects'?'UI':item.className?.includes('spinner')?'◌':item.className?.includes('card')?'▣':item.className?.includes('text')?'Aa':'✳';return `<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">${String(i+1).padStart(2,'0')} / ${items.length}</span><div class="visual-orb">${glyph}</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">${label[item.catalog]||'DEMO'}</span></div>`}
-  function renderCards(a){$('#cards-grid').innerHTML=a.map((x,i)=>`<article class="animation-card">${showHidden?`<button class="restore-card" data-restore="${esc(x.id)}">↶ Вернуть</button>`:`<button class="remove-card" data-hide="${esc(x.id)}" title="Убрать из каталога — можно восстановить" aria-label="Убрать ${esc(x.title)}">⌫</button>`}<button class="card-main" data-open="${esc(x.id)}">${cardVisual(x,i)}<div class="card-meta"><div class="card-topline"><span class="card-category">${esc(x.category||x.catalog)}</span><span class="card-kind">${x.kind==='project'?'HTML / JS':x.kind==='hover-css'?'HOVER CSS':x.kind==='master-css'?'CSS':'MOTION'}</span></div><h3 class="card-title">${esc(x.title)}</h3><p class="card-desc">${esc(x.description||'Анимационный эффект из исходной коллекции.')}</p></div></button><div class="card-bottom"><span class="card-source">${esc(x.source||x.catalog)}</span><span class="card-open">Открыть ↗</span></div></article>`).join('');$('#cards-grid').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openViewer(items.find(x=>x.id===b.dataset.open)));$('#cards-grid').querySelectorAll('[data-hide]').forEach(b=>b.onclick=e=>{e.stopPropagation();hideItem(b.dataset.hide)});$('#cards-grid').querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>restoreItem(b.dataset.restore))}
+  function cardPreviewToken(item){return 'ml-'+String(item.id||'preview').replace(/[^a-z0-9_-]/gi,'-')}
+  function cardPreviewCss(item){
+    if(!['hover-css','master-css','motion-css'].includes(item.kind)||!item.code||!item.className)return '';
+    const token=cardPreviewToken(item),className=String(item.className).trim().split(/\\s+/)[0];
+    const escaped=className.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
+    let source=item.code.replace(new RegExp('\\\\.'+escaped+'(?![\\\\w-])','g'),'.'+token);
+    const keyframes=[...new Set([...source.matchAll(/@(?:-webkit-)?keyframes\\s+([\\w-]+)/g)].map(match=>match[1]))];
+    keyframes.forEach(name=>{const safe=name.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');source=source.replace(new RegExp('\\\\b'+safe+'\\\\b','g'),token+'-'+name)});
+    if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\\b/g,'.is-active');
+    source=source.replace(/<\\/style/gi,'<\\\\/style');
+    return `.${token}{animation-play-state:paused!important}.${token}.is-visible{animation-play-state:running!important}\\n${source}`;
+  }
+  function cardVisual(item,i){
+    const label={'Hover.css':'HOVER','Hover Masterclass':'CSS EFFECT','CSS Animations':'MOTION','CSS Animations Demo':'ANIMATION','UI Projects':'UI PROJECT','CSS Animations Showcase':'SHOWCASE','CSS Animations Collection':'COLLECTION'};
+    const glyph=item.catalog==='UI Projects'?'UI':item.className?.includes('spinner')?'◌':item.className?.includes('card')?'▣':item.className?.includes('text')?'Aa':'✳';
+    if(['hover-css','master-css','motion-css'].includes(item.kind)&&item.code&&item.className){
+      const token=cardPreviewToken(item),auto=(item.kind==='hover-css'||item.kind==='master-css')?'1':'0';
+      return `<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample ${token}" data-auto-play="${auto}">${esc(item.title)}</div><span class="visual-index">${String(i+1).padStart(2,'0')} / ${items.length}</span><span class="visual-label">LIVE PREVIEW</span></div>`;
+    }
+    return `<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">${String(i+1).padStart(2,'0')} / ${items.length}</span><div class="visual-orb">${glyph}</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">${label[item.catalog]||'DEMO'}</span></div>`;
+  }
+  function renderCards(a){
+    $('#cards-grid').innerHTML=a.map((x,i)=>`<article class="animation-card">${showHidden?`<button class="restore-card" data-restore="${esc(x.id)}">↶ Вернуть</button>`:`<button class="remove-card" data-hide="${esc(x.id)}" title="Убрать из каталога — можно восстановить" aria-label="Убрать ${esc(x.title)}">⌫</button>`}<button class="card-main" data-open="${esc(x.id)}">${cardVisual(x,i)}<div class="card-meta"><div class="card-topline"><span class="card-category">${esc(x.category||x.catalog)}</span><span class="card-kind">${x.kind==='project'?'HTML / JS':x.kind==='hover-css'?'HOVER CSS':x.kind==='master-css'?'CSS':'MOTION'}</span></div><h3 class="card-title">${esc(x.title)}</h3><p class="card-desc">${esc(x.description||'Анимационный эффект из исходной коллекции.')}</p></div></button><div class="card-bottom"><span class="card-source">${esc(x.source||x.catalog)}</span><span class="card-open">Открыть ↗</span></div></article>`).join('');
+    const previewStyles=$('#card-preview-styles');
+    if(previewStyles)previewStyles.textContent=a.map(cardPreviewCss).filter(Boolean).join('\\n');
+    if(previewObserver)previewObserver.disconnect();
+    const previews=$('#cards-grid').querySelectorAll('[data-auto-play]');
+    if('IntersectionObserver' in window){
+      previewObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
+        const el=entry.target,visible=entry.isIntersecting;
+        el.classList.toggle('is-visible',visible);
+        if(el.dataset.autoPlay==='1')el.classList.toggle('is-active',visible);
+      }),{rootMargin:'100px 0px'});
+      previews.forEach(el=>previewObserver.observe(el));
+    }else{
+      previews.forEach((el,i)=>{if(i<12){el.classList.add('is-visible');if(el.dataset.autoPlay==='1')el.classList.add('is-active')}});
+    }
+    $('#cards-grid').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openViewer(items.find(x=>x.id===b.dataset.open)));
+    $('#cards-grid').querySelectorAll('[data-hide]').forEach(b=>b.onclick=e=>{e.stopPropagation();hideItem(b.dataset.hide)});
+    $('#cards-grid').querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>restoreItem(b.dataset.restore));
+  }
   function render(){renderCatalog();renderCategories();const a=pool(),title=showHidden?'Скрытые элементы':activeCatalog==='all'?'Все анимации':activeCatalog,copy=PAGE_COPY[activeCatalog]||PAGE_COPY.all;$('#breadcrumb-current').textContent=title;$('#page-title').innerHTML=activeCatalog==='all'&&!showHidden?'Коллекция <em>движения.</em>':esc(title)+'.';$('#page-description').textContent=showHidden?'Скрытые карточки не удалены из архива. Их можно вернуть в каталог в любой момент.':copy[1];$('#results-title').textContent=activeCategory==='all'?title:activeCategory;$('#results-subtitle').textContent=showHidden?'Нажми «Вернуть», чтобы снова показать элемент.':'Выбери карточку, чтобы открыть полноэкранный просмотр';$('#shown-count').textContent=a.length;$('#total-count').textContent=items.length;$('#hidden-count').textContent=hidden.size;$('#footer-count').textContent=`${items.length} компонентов · ${CATALOGS.length-1} каталогов`;renderCards(a);$('#empty-state').hidden=a.length>0;$('#cards-grid').hidden=a.length===0;$('#all-filter').classList.toggle('active',!showHidden);$('#hidden-filter').classList.toggle('active',showHidden);$('#hidden-filter').querySelector('span').textContent=hidden.size;$('#restore-all').disabled=!hidden.size;$('#restore-all').style.opacity=hidden.size?1:.35}
   function toast(msg,undo=false){$('#toast-message').textContent=msg;$('#toast-undo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3500)}
   function hideItem(id){hidden.add(id);lastHiddenId=id;saveHidden();render();toast('Элемент убран из каталога',true)}function restoreItem(id){hidden.delete(id);saveHidden();render();toast('Элемент возвращён в каталог')}function restoreAll(){if(!hidden.size)return;hidden.clear();saveHidden();showHidden=false;render();toast('Все элементы восстановлены')}
