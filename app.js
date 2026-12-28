@@ -23,28 +23,33 @@
   function cardPreviewToken(item){return 'ml-'+String(item.id||'preview').replace(/[^a-z0-9_-]/gi,'-')}
   function cardPreviewCss(item){
     if(!['hover-css','master-css','motion-css'].includes(item.kind)||!item.code||!item.className)return '';
-    const token=cardPreviewToken(item),className=String(item.className).trim().split(/\\s+/)[0];
-    const escaped=className.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');
-    let source=item.code.replace(new RegExp('\\\\.'+escaped+'(?![\\\\w-])','g'),'.'+token);
-    const keyframes=[...new Set([...source.matchAll(/@(?:-webkit-)?keyframes\\s+([\\w-]+)/g)].map(match=>match[1]))];
-    keyframes.forEach(name=>{const safe=name.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&');source=source.replace(new RegExp('\\\\b'+safe+'\\\\b','g'),token+'-'+name)});
-    if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\\b/g,'.is-active');
-    source=source.replace(/<\\/style/gi,'<\\\\/style');
-    return `.${token}{animation-play-state:paused!important}.${token}.is-visible{animation-play-state:running!important}\\n${source}`;
+    const token=cardPreviewToken(item),className=String(item.className).trim().split(/\s+/)[0];
+    if(!/^[a-zA-Z_][\w-]*$/.test(className))return '';
+    let source=item.code.replace(new RegExp('\\.'+className+'(?![\\w-])','g'),'.'+token);
+    const keyframes=[...new Set([...source.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/g)].map(match=>match[1]))];
+    keyframes.forEach(name=>{source=source.replace(new RegExp('\\b'+name+'\\b','g'),token+'-'+name)});
+    if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\b/g,'.is-active');
+    return '.'+token+'{animation-play-state:paused!important}.'+token+'.is-visible{animation-play-state:running!important}\n'+source;
   }
   function cardVisual(item,i){
     const label={'Hover.css':'HOVER','Hover Masterclass':'CSS EFFECT','CSS Animations':'MOTION','CSS Animations Demo':'ANIMATION','UI Projects':'UI PROJECT','CSS Animations Showcase':'SHOWCASE','CSS Animations Collection':'COLLECTION'};
     const glyph=item.catalog==='UI Projects'?'UI':item.className?.includes('spinner')?'◌':item.className?.includes('card')?'▣':item.className?.includes('text')?'Aa':'✳';
     if(['hover-css','master-css','motion-css'].includes(item.kind)&&item.code&&item.className){
       const token=cardPreviewToken(item),auto=(item.kind==='hover-css'||item.kind==='master-css')?'1':'0';
-      return `<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample ${token}" data-auto-play="${auto}">${esc(item.title)}</div><span class="visual-index">${String(i+1).padStart(2,'0')} / ${items.length}</span><span class="visual-label">LIVE PREVIEW</span></div>`;
+      return '<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample '+token+'" data-auto-play="'+auto+'">'+esc(item.title)+'</div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><span class="visual-label">LIVE PREVIEW</span></div>';
     }
-    return `<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">${String(i+1).padStart(2,'0')} / ${items.length}</span><div class="visual-orb">${glyph}</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">${label[item.catalog]||'DEMO'}</span></div>`;
+    return '<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><div class="visual-orb">'+glyph+'</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">'+(label[item.catalog]||'DEMO')+'</span></div>';
   }
   function renderCards(a){
-    $('#cards-grid').innerHTML=a.map((x,i)=>`<article class="animation-card">${showHidden?`<button class="restore-card" data-restore="${esc(x.id)}">↶ Вернуть</button>`:`<button class="remove-card" data-hide="${esc(x.id)}" title="Убрать из каталога — можно восстановить" aria-label="Убрать ${esc(x.title)}">⌫</button>`}<button class="card-main" data-open="${esc(x.id)}">${cardVisual(x,i)}<div class="card-meta"><div class="card-topline"><span class="card-category">${esc(x.category||x.catalog)}</span><span class="card-kind">${x.kind==='project'?'HTML / JS':x.kind==='hover-css'?'HOVER CSS':x.kind==='master-css'?'CSS':'MOTION'}</span></div><h3 class="card-title">${esc(x.title)}</h3><p class="card-desc">${esc(x.description||'Анимационный эффект из исходной коллекции.')}</p></div></button><div class="card-bottom"><span class="card-source">${esc(x.source||x.catalog)}</span><span class="card-open">Открыть ↗</span></div></article>`).join('');
+    $('#cards-grid').innerHTML=a.map((x,i)=>{
+      const action=showHidden
+        ?'<button class="restore-card" data-restore="'+esc(x.id)+'">↶ Вернуть</button>'
+        :'<button class="remove-card" data-hide="'+esc(x.id)+'" title="Убрать из каталога — можно восстановить" aria-label="Убрать '+esc(x.title)+'">⌫</button>';
+      const kind=x.kind==='project'?'HTML / JS':x.kind==='hover-css'?'HOVER CSS':x.kind==='master-css'?'CSS':'MOTION';
+      return '<article class="animation-card">'+action+'<button class="card-main" data-open="'+esc(x.id)+'">'+cardVisual(x,i)+'<div class="card-meta"><div class="card-topline"><span class="card-category">'+esc(x.category||x.catalog)+'</span><span class="card-kind">'+kind+'</span></div><h3 class="card-title">'+esc(x.title)+'</h3><p class="card-desc">'+esc(x.description||'Анимационный эффект из исходной коллекции.')+'</p></div></button><div class="card-bottom"><span class="card-source">'+esc(x.source||x.catalog)+'</span><span class="card-open">Открыть ↗</span></div></article>';
+    }).join('');
     const previewStyles=$('#card-preview-styles');
-    if(previewStyles)previewStyles.textContent=a.map(cardPreviewCss).filter(Boolean).join('\\n');
+    if(previewStyles)previewStyles.textContent=a.map(cardPreviewCss).filter(Boolean).join('\n');
     if(previewObserver)previewObserver.disconnect();
     const previews=$('#cards-grid').querySelectorAll('[data-auto-play]');
     if('IntersectionObserver' in window){
