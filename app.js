@@ -30,7 +30,7 @@
     keyframes.forEach(name=>{
       const scopedName=token+'-'+name;
       source=source.replace(new RegExp('(@(?:-webkit-)?keyframes\\s+)'+name+'\\b','g'),'$1'+scopedName);
-      source=source.replace(/((?:-webkit-)?animation(?:-name)?\\s*:\\s*)([^;{}]+)/g,(match,property,value)=>property+value.replace(new RegExp('\\b'+name+'\\b','g'),scopedName));
+      source=source.replace(/((?:-webkit-)?animation(?:-name)?\s*:\s*)([^;{}]+)/g,(match,property,value)=>property+value.replace(new RegExp('\\b'+name+'\\b','g'),scopedName));
     });
     if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\b/g,'.is-active');
     return '.'+token+'{animation-play-state:paused!important}.'+token+'.is-visible{animation-play-state:running!important}\n'+source;
