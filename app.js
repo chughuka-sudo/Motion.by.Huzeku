@@ -35,14 +35,24 @@
     if(item.kind==='hover-css'||item.kind==='master-css')source=source.replace(/:(?:hover|focus|active)\b/g,'.is-active');
     return '.'+token+'{animation-play-state:paused!important}.'+token+'.is-visible{animation-play-state:running!important}\n'+source;
   }
+  function cardLegacySrcdoc(item){
+    const css=String(item.previewCss||'').replace(/<\/style/gi,'<\\/style');
+    const html=item.previewHtml||'<div class="'+esc(item.className||'')+'">'+esc(item.title)+'</div>';
+    return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{display:grid;place-items:center;background:linear-gradient(145deg,#f8f9ff,#e9eaff);font-family:Inter,Arial,sans-serif}.legacy-stage{width:100%;height:100%;display:grid;place-items:center;overflow:hidden;position:relative;padding:8px}.legacy-stage>*{max-width:100%;max-height:100%}'+css+'</style></head><body><main class="legacy-stage">'+html+'</main></body></html>';
+  }
   function cardVisual(item,i){
     const label={'Hover.css':'HOVER','Hover Masterclass':'CSS EFFECT','CSS Animations':'MOTION','CSS Animations Demo':'ANIMATION','UI Projects':'UI PROJECT','CSS Animations Showcase':'SHOWCASE','CSS Animations Collection':'COLLECTION'};
     const glyph=item.catalog==='UI Projects'?'UI':item.className?.includes('spinner')?'◌':item.className?.includes('card')?'▣':item.className?.includes('text')?'Aa':'✳';
+    const number=String(i+1).padStart(2,'0')+' / '+items.length;
     if(['hover-css','master-css','motion-css'].includes(item.kind)&&item.code&&item.className){
       const token=cardPreviewToken(item),auto=(item.kind==='hover-css'||item.kind==='master-css')?'1':'0',sample=(String(item.className).includes('icon')?'<span class="hvr-icon">✦</span> ':'')+esc(item.title);
-      return '<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample '+token+'" data-auto-play="'+auto+'">'+sample+'</div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><span class="visual-label">LIVE PREVIEW</span></div>';
+      return '<div class="card-visual card-visual-live"><div class="visual-grid"></div><div class="mini-sample '+token+'" data-auto-play="'+auto+'">'+sample+'</div><span class="visual-index">'+number+'</span><span class="visual-label">LIVE PREVIEW</span></div>';
     }
-    return '<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">'+String(i+1).padStart(2,'0')+' / '+items.length+'</span><div class="visual-orb">'+glyph+'</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">'+(label[item.catalog]||'DEMO')+'</span></div>';
+    if(item.kind==='legacy-demo'||item.kind==='project'){
+      const previewLabel=item.kind==='project'?'LIVE PROJECT':'LIVE DEMO';
+      return '<div class="card-visual card-visual-frame" data-frame-preview="'+esc(item.id)+'"><div class="visual-grid"></div><div class="frame-fallback"><span>▶</span></div><span class="visual-index">'+number+'</span><span class="visual-label">'+previewLabel+'</span></div>';
+    }
+    return '<div class="card-visual"><div class="visual-grid"></div><span class="visual-index">'+number+'</span><div class="visual-orb">'+glyph+'</div><div class="visual-lines"><i></i><i></i><i></i></div><span class="visual-label">'+(label[item.catalog]||'DEMO')+'</span></div>';
   }
   function renderCards(a){
     $('#cards-grid').innerHTML=a.map((x,i)=>{
@@ -50,25 +60,63 @@
         ?'<button class="restore-card" data-restore="'+esc(x.id)+'">↶ Вернуть</button>'
         :'<button class="remove-card" data-hide="'+esc(x.id)+'" title="Убрать из каталога — можно восстановить" aria-label="Убрать '+esc(x.title)+'">⌫</button>';
       const kind=x.kind==='project'?'HTML / JS':x.kind==='hover-css'?'HOVER CSS':x.kind==='master-css'?'CSS':'MOTION';
-      return '<article class="animation-card">'+action+'<button class="card-main" data-open="'+esc(x.id)+'">'+cardVisual(x,i)+'<div class="card-meta"><div class="card-topline"><span class="card-category">'+esc(x.category||x.catalog)+'</span><span class="card-kind">'+kind+'</span></div><h3 class="card-title">'+esc(x.title)+'</h3><p class="card-desc">'+esc(x.description||'Анимационный эффект из исходной коллекции.')+'</p></div></button><div class="card-bottom"><span class="card-source">'+esc(x.source||x.catalog)+'</span><span class="card-open">Открыть ↗</span></div></article>';
+      return '<article class="animation-card">'+action+'<div class="card-main" role="button" tabindex="0" data-open="'+esc(x.id)+'">'+cardVisual(x,i)+'<div class="card-meta"><div class="card-topline"><span class="card-category">'+esc(x.category||x.catalog)+'</span><span class="card-kind">'+kind+'</span></div><h3 class="card-title">'+esc(x.title)+'</h3><p class="card-desc">'+esc(x.description||'Анимационный эффект из исходной коллекции.')+'</p></div></div><div class="card-bottom"><span class="card-source">'+esc(x.source||x.catalog)+'</span><span class="card-open">Открыть ↗</span></div></article>';
     }).join('');
     const previewStyles=$('#card-preview-styles');
     if(previewStyles)previewStyles.textContent=a.map(cardPreviewCss).filter(Boolean).join('\n');
     if(previewObserver)previewObserver.disconnect();
-    const previews=$('#cards-grid').querySelectorAll('[data-auto-play]');
+    const liveCards=$('#cards-grid').querySelectorAll('[data-auto-play],[data-frame-preview]');
+    const attachFrame=placeholder=>{
+      const item=items.find(x=>x.id===placeholder.dataset.framePreview);
+      if(!item||placeholder.querySelector('iframe'))return;
+      const frame=document.createElement('iframe');
+      frame.className='card-live-frame';
+      frame.title=item.title+' — preview';
+      frame.setAttribute('sandbox','allow-scripts allow-forms allow-popups allow-pointer-lock');
+      frame.setAttribute('loading','lazy');
+      frame.setAttribute('tabindex','-1');
+      frame.setAttribute('aria-hidden','true');
+      if(item.kind==='project')frame.src=enc(item.path);
+      else frame.srcdoc=cardLegacySrcdoc(item);
+      placeholder.prepend(frame);
+      placeholder.classList.add('has-live-frame');
+    };
+    const detachFrame=placeholder=>{
+      const frame=placeholder.querySelector('iframe');
+      if(!frame)return;
+      frame.src='about:blank';
+      frame.remove();
+      placeholder.classList.remove('has-live-frame');
+    };
     if('IntersectionObserver' in window){
       previewObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{
         const el=entry.target,visible=entry.isIntersecting;
-        el.classList.toggle('is-visible',visible);
-        if(el.dataset.autoPlay==='1')el.classList.toggle('is-active',visible);
-      }),{rootMargin:'100px 0px'});
-      previews.forEach(el=>previewObserver.observe(el));
+        if(el.hasAttribute('data-auto-play')){
+          el.classList.toggle('is-visible',visible);
+          if(el.dataset.autoPlay==='1')el.classList.toggle('is-active',visible);
+        }
+        if(el.hasAttribute('data-frame-preview')){
+          if(visible)attachFrame(el);
+          else detachFrame(el);
+        }
+      }),{rootMargin:'120px 0px'});
+      liveCards.forEach(el=>previewObserver.observe(el));
     }else{
-      previews.forEach((el,i)=>{if(i<12){el.classList.add('is-visible');if(el.dataset.autoPlay==='1')el.classList.add('is-active')}});
+      liveCards.forEach((el,i)=>{
+        if(i<8){
+          el.classList.add('is-visible');
+          if(el.dataset.autoPlay==='1')el.classList.add('is-active');
+          if(el.hasAttribute('data-frame-preview'))attachFrame(el);
+        }
+      });
     }
-    $('#cards-grid').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>openViewer(items.find(x=>x.id===b.dataset.open)));
-    $('#cards-grid').querySelectorAll('[data-hide]').forEach(b=>b.onclick=e=>{e.stopPropagation();hideItem(b.dataset.hide)});
-    $('#cards-grid').querySelectorAll('[data-restore]').forEach(b=>b.onclick=()=>restoreItem(b.dataset.restore));
+    const openCard=el=>openViewer(items.find(x=>x.id===el.dataset.open));
+    $('#cards-grid').querySelectorAll('[data-open]').forEach(el=>{
+      el.onclick=()=>openCard(el);
+      el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openCard(el)}};
+    });
+    $('#cards-grid').querySelectorAll('[data-hide]').forEach(btn=>btn.onclick=e=>{e.stopPropagation();hideItem(btn.dataset.hide)});
+    $('#cards-grid').querySelectorAll('[data-restore]').forEach(btn=>btn.onclick=()=>restoreItem(btn.dataset.restore));
   }
   function render(){renderCatalog();renderCategories();const a=pool(),title=showHidden?'Скрытые элементы':activeCatalog==='all'?'Все анимации':activeCatalog,copy=PAGE_COPY[activeCatalog]||PAGE_COPY.all;$('#breadcrumb-current').textContent=title;$('#page-title').innerHTML=activeCatalog==='all'&&!showHidden?'Коллекция <em>движения.</em>':esc(title)+'.';$('#page-description').textContent=showHidden?'Скрытые карточки не удалены из архива. Их можно вернуть в каталог в любой момент.':copy[1];$('#results-title').textContent=activeCategory==='all'?title:activeCategory;$('#results-subtitle').textContent=showHidden?'Нажми «Вернуть», чтобы снова показать элемент.':'Выбери карточку, чтобы открыть полноэкранный просмотр';$('#shown-count').textContent=a.length;$('#total-count').textContent=items.length;$('#hidden-count').textContent=hidden.size;$('#footer-count').textContent=`${items.length} компонентов · ${CATALOGS.length-1} каталогов`;renderCards(a);$('#empty-state').hidden=a.length>0;$('#cards-grid').hidden=a.length===0;$('#all-filter').classList.toggle('active',!showHidden);$('#hidden-filter').classList.toggle('active',showHidden);$('#hidden-filter').querySelector('span').textContent=hidden.size;$('#restore-all').disabled=!hidden.size;$('#restore-all').style.opacity=hidden.size?1:.35}
   function toast(msg,undo=false){$('#toast-message').textContent=msg;$('#toast-undo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3500)}
