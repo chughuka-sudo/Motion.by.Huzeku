@@ -1,0 +1,4 @@
+.branched-menu-demo { display: grid; justify-items: start; gap: 16px; padding: 24px; color: #e4e4e7; background: #18181b; border-radius: 14px; }
+.branched-menu-demo__panel { width: min(100%, 300px); }
+.branched-menu-demo__status { margin: 0; color: #a1a1aa; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.branched-menu-demo__status strong { color: #e4e4e7; font-weight: 600; }
