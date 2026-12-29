@@ -1,19 +1,17 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import {
-  Activity, AlertCircle, ArrowDownToLine, ArrowRight, Bot, Check, CheckCheck,
-  ChevronDown, ChevronRight, CircleDollarSign, Clipboard, Code2, Command,
-  Cpu, Database, FileCode2, FileText, Folder, Gauge, GitBranch, History,
-  LayoutDashboard, ListChecks, LoaderCircle, LogOut, Menu, MessageSquare,
-  PanelLeftClose, Pause, Play, Plus, Radio, RefreshCw, Search, Send, Settings,
-  Shield, ShieldAlert, ShieldCheck, Square, Terminal, Users, Workflow, X,
-  Zap, Clock3, BotMessageSquare, Paperclip, Download, ExternalLink
-} from "lucide-react";
+  Activity, AlertCircle, ArrowRight, Bot, Check, CheckCheck,
+  ChevronRight, CircleDollarSign, Code2, Command,
+  Cpu, FileCode2, Folder, GitBranch, History,
+  LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare,
+  PanelLeftClose, Play, Plus, RefreshCw, Search, Send, Settings,
+  Shield, ShieldAlert, ShieldCheck, Users, Workflow, X,
+  Clock3, BotMessageSquare, Download, } from "lucide-react";
 import ThoughtLine from "@/components/motion/ThoughtLine";
 import AgentGate from "@/components/motion/AgentGate";
-import { AnimatedList } from "@/components/motion/AnimatedList";
 import "@/components/motion/ThoughtLine.css";
 import "@/components/motion/AgentGate.css";
 import "@/components/motion/animated-list.css";
@@ -62,6 +60,70 @@ type SettingsState = {
   groqModel: string;
 };
 type View = "dashboard" | "chat" | "agents" | "tasks" | "workflows" | "audit" | "projects" | "files" | "history" | "costs" | "settings" | "checks" | "code";
+
+type StateSetter<T> = React.Dispatch<React.SetStateAction<T>>;
+type TaskRecord = {
+  id: string; title: string; description: string; priority: string; assignedTo: string;
+  status: string; createdAt: string; project?: { name: string } | null;
+  _count?: { workflows: number; artifacts: number };
+};
+type TaskFormState = { title: string; description: string; priority: string; assignedTo: string };
+type ProjectFormState = { name: string; description: string };
+type ArtifactDetail = Artifact & { content: string; projectId: string | null; taskId: string | null };
+type CostRow = { key: string; requests: number; totalTokens: number; knownCostUsd: number; unknownCostRequests: number };
+type SettingsPayload = {
+  providerMode: string; manualIishkoSlot: number; maxTaskUsd: number | null; maxDayUsd: number | null;
+  maxMonthUsd: number | null; hardStopBudget: boolean; maxWorkflowLoops: number; agents: Agent[];
+  keys?: Record<string, string>; enableKeys?: number[]; disableKeys?: number[]; groqKey?: string;
+};
+type ChatViewProps = {
+  messages: Message[]; sending: boolean; busyLabel: string; chatText: string;
+  setChatText: StateSetter<string>; chatAgent: string; setChatAgent: StateSetter<string>;
+  sendChat: (event?: FormEvent) => Promise<void>; setView: StateSetter<View>;
+  projects: Project[]; activeTaskId: string; setActiveTaskId: StateSetter<string>;
+  tasks: TaskRecord[]; projectId: string;
+};
+type AgentsViewProps = { settings: SettingsState | null; metrics: Metrics | null; setEditAgent: StateSetter<AgentKey>; setView: StateSetter<View> };
+type TasksViewProps = {
+  tasks: TaskRecord[]; taskForm: TaskFormState; setTaskForm: StateSetter<TaskFormState>;
+  createTask: (event: FormEvent) => Promise<void>; projectId: string;
+  setActiveTaskId: StateSetter<string>; setView: StateSetter<View>;
+};
+type WorkflowViewProps = {
+  title: string; setTitle: StateSetter<string>; description: string; setDescription: StateSetter<string>;
+  includeGroq: boolean; setIncludeGroq: StateSetter<boolean>; start: (event: FormEvent) => Promise<void>;
+  busy: boolean; workflows: Workflow[]; projectId: string; setView: StateSetter<View>;
+};
+type AuditViewProps = {
+  target: string; setTarget: StateSetter<string>; scope: string; setScope: StateSetter<string>;
+  prompt: string; setPrompt: StateSetter<string>; runAudit: (event?: FormEvent) => Promise<void>;
+  busy: boolean; audits: Audit[]; auditResult: string; exportAudit: (audit: Audit) => void;
+};
+type ChecksViewProps = { workflows: Workflow[]; audits: Audit[]; setView: StateSetter<View> };
+type ProjectsViewProps = {
+  projects: Project[]; projectId: string; setProjectId: StateSetter<string>;
+  projectForm: ProjectFormState; setProjectForm: StateSetter<ProjectFormState>;
+  createProject: (event: FormEvent) => Promise<void>;
+};
+type FilesViewProps = {
+  artifacts: Artifact[]; selectedFile: ArtifactDetail | null; content: string;
+  loadArtifact: (id: string) => Promise<void>; setContent: StateSetter<string>; saveFile: () => Promise<void>;
+};
+type CodeViewProps = {
+  selectedFile: ArtifactDetail | null; sandboxCode: string; setSandboxCode: StateSetter<string>;
+  setSandboxDecision: StateSetter<"allow" | "deny" | null>; sandboxBusy: boolean; sandboxResult: string;
+  runSandbox: (decision: "allow" | "deny") => Promise<void>; artifacts: Artifact[];
+  loadArtifact: (id: string) => Promise<void>;
+};
+type HistoryViewProps = { messages: Message[]; workflows: Workflow[]; audits: Audit[] };
+type CostTableProps = { title: string; rows: CostRow[]; max: number };
+type SettingsViewProps = {
+  settings: SettingsState | null; setSettings: StateSetter<SettingsState | null>;
+  keyInputs: Record<string, string>; setKeyInputs: StateSetter<Record<string, string>>;
+  groqKeyInput: string; setGroqKeyInput: StateSetter<string>; save: () => Promise<void>; saving: boolean;
+  checkProvider: (provider: "IISHKO" | "GROQ", slot: number) => Promise<void>;
+  filteredModels: Model[]; modelSearch: string; setModelSearch: StateSetter<string>;
+};
 
 const NAV: Array<{ id: View; label: string; icon: typeof LayoutDashboard; group: string }> = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "WORKSPACE" },
@@ -164,8 +226,7 @@ export default function StudioApp() {
   const [artifacts, setArtifacts] = useState<Artifact[]>([]);
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
   const [audits, setAudits] = useState<Audit[]>([]);
-  const [tasks, setTasks] = useState<Array<any>>([]);
-  const [activity, setActivity] = useState<Array<any>>([]);
+  const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -182,7 +243,7 @@ export default function StudioApp() {
   const [auditPrompt, setAuditPrompt] = useState("Проведи полный независимый аудит проекта. Найди слабые места, противоречия и недостающие проверки.");
   const [auditRunning, setAuditRunning] = useState(false);
   const [auditResult, setAuditResult] = useState("");
-  const [selectedFile, setSelectedFile] = useState<any>(null);
+  const [selectedFile, setSelectedFile] = useState<ArtifactDetail | null>(null);
   const [fileContent, setFileContent] = useState("");
   const [sandboxCode, setSandboxCode] = useState("console.log('Hello from isolated sandbox');");
   const [sandboxDecision, setSandboxDecision] = useState<"allow" | "deny" | null>(null);
@@ -197,8 +258,6 @@ export default function StudioApp() {
   const [activeTaskId, setActiveTaskId] = useState("");
   const [editAgent, setEditAgent] = useState<AgentKey>("designer");
 
-  const selectedProject = projects.find(project => project.id === projectId);
-  const selectedAgent = settings?.agents.find(agent => agent.agentKey === editAgent);
   const activeNav = NAV.find(item => item.id === view);
 
   const refresh = useCallback(async (silent = false) => {
@@ -213,7 +272,7 @@ export default function StudioApp() {
         api<{ artifacts: Artifact[] }>(`/api/files${projectId ? `?projectId=${projectId}` : ""}`),
         api<{ workflows: Workflow[] }>("/api/workflows"),
         api<{ audits: Audit[] }>("/api/audits"),
-        api<{ tasks: any[] }>(`/api/tasks${projectId ? `?projectId=${projectId}` : ""}`)
+        api<{ tasks: TaskRecord[] }>(`/api/tasks${projectId ? `?projectId=${projectId}` : ""}`)
       ]);
       setMetrics(metricsData);
       setSettings(settingsData);
@@ -269,7 +328,7 @@ export default function StudioApp() {
     };
     setMessages(prev => [...prev, local]);
     try {
-      const result = await api<any>("/api/chat", {
+      const result = await api<{ mode?: string }>("/api/chat", {
         method: "POST",
         body: JSON.stringify({ message, projectId: projectId || null, taskId: activeTaskId || null, agent: chatAgent })
       });
@@ -290,7 +349,7 @@ export default function StudioApp() {
     setSending(true);
     setBusyLabel("Workflow выполняется последовательно");
     try {
-      const result = await api<any>("/api/workflows", {
+      const result = await api<{ status: string }>("/api/workflows", {
         method: "POST",
         body: JSON.stringify({
           projectId, title: workflowTitle, description: workflowDescription,
@@ -313,7 +372,7 @@ export default function StudioApp() {
     setAuditRunning(true);
     setAuditResult("");
     try {
-      const result = await api<any>("/api/audits", {
+      const result = await api<{ conclusion: string }>("/api/audits", {
         method: "POST",
         body: JSON.stringify({
           projectId: projectId || null,
@@ -362,7 +421,7 @@ export default function StudioApp() {
     if (!settings) return;
     setSavingSettings(true);
     try {
-      const payload: any = {
+      const payload: SettingsPayload = {
         providerMode: settings.settings?.providerMode || "auto",
         manualIishkoSlot: settings.settings?.manualIishkoSlot || 1,
         maxTaskUsd: settings.settings?.maxTaskUsd ?? null,
@@ -389,7 +448,7 @@ export default function StudioApp() {
 
   async function checkProvider(provider: "IISHKO" | "GROQ", slot: number) {
     try {
-      const result = await api<any>("/api/providers/check", { method: "POST", body: JSON.stringify({ provider, slot }) });
+      const result = await api<{ result: { modelCount: number; latencyMs: number } }>("/api/providers/check", { method: "POST", body: JSON.stringify({ provider, slot }) });
       setToast(`${provider} подключён · ${result.result.modelCount} моделей · ${result.result.latencyMs} ms`);
       await refresh(true);
     } catch (err) { setToast(err instanceof Error ? err.message : "Ошибка проверки подключения"); await refresh(true); }
@@ -397,7 +456,7 @@ export default function StudioApp() {
 
   async function loadArtifact(id: string) {
     try {
-      const result = await api<any>(`/api/files/${id}`);
+      const result = await api<{ artifact: ArtifactDetail }>(`/api/files/${id}`);
       setSelectedFile(result.artifact);
       setFileContent(result.artifact.content);
     } catch (err) { setToast(err instanceof Error ? err.message : "Не удалось открыть файл"); }
@@ -409,7 +468,7 @@ export default function StudioApp() {
     setSandboxBusy(true);
     setSandboxResult("");
     try {
-      const result = await api<any>("/api/sandbox", {
+      const result = await api<Record<string, unknown>>("/api/sandbox", {
         method: "POST",
         body: JSON.stringify({ code: sandboxCode, language: "javascript", confirmed: true })
       });
@@ -422,7 +481,6 @@ export default function StudioApp() {
     exportFile(`groq-audit-${audit.id}.json`, audit.logJson, "application/json");
   }
 
-  const total = metrics?.summary?.allTime;
   const chatMessages = messages.filter(message => message.role === "user" || message.role === "agent");
   const filteredModels = useMemo(() => (settings?.models || []).filter(model =>
     `${model.name} ${model.id} ${model.family}`.toLowerCase().includes(modelSearch.toLowerCase())
@@ -569,15 +627,15 @@ function EmptyState({ title, text }: { title: string; text: string }) {
   return <div className="empty-state"><div className="empty-icon"><Command size={19} /></div><strong>{title}</strong><p>{text}</p></div>;
 }
 
-function ChatView({ messages, sending, busyLabel, chatText, setChatText, chatAgent, setChatAgent, sendChat, setView, projects, activeTaskId, setActiveTaskId, tasks, projectId }: any) {
-  const listRef = useState<HTMLDivElement | null>(null);
-  useEffect(() => { listRef[0]?.scrollTo({ top: listRef[0].scrollHeight, behavior: "smooth" }); }, [messages.length, sending]);
+function ChatView({ messages, sending, busyLabel, chatText, setChatText, chatAgent, setChatAgent, sendChat, setView, projects, activeTaskId, setActiveTaskId, tasks, projectId }: ChatViewProps) {
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" }); }, [messages.length, sending]);
   return <>
     <SectionTitle eyebrow="MULTI-AGENT COMMUNICATION" title="Общий чат" description="Общий контекст проекта и сообщения пяти независимых AI-агентов." right={<button className="button" onClick={() => setView("workflows")}><Workflow size={15} /> Запустить workflow</button>} />
     <div className="chat-layout">
       <section className="chat-panel panel">
         <div className="chat-toolbar"><div><span className="live-led" /> LIVE SESSION <small>{messages.length} сообщений загружено</small></div><div className="chat-toolbar-actions"><label>АДРЕСАТ</label><select value={chatAgent} onChange={event => setChatAgent(event.target.value)}><option value="all">Все агенты</option><option value="designer">@designer</option><option value="coder">@coder</option><option value="tester">@tester</option><option value="supervisor">@supervisor</option><option value="groq">@groq</option></select></div></div>
-        <div className="chat-messages" ref={node => { if (node && listRef[0] !== node) listRef[1](node); }}>
+        <div className="chat-messages" ref={listRef}>
           {messages.length === 0 && <div className="chat-empty"><div className="chat-empty-mark"><BotMessageSquare size={29} /></div><h3>Рабочий чат команды</h3><p>Поставьте задачу всем агентам или обратитесь к конкретной роли через @упоминание.</p><div className="prompt-suggestions"><button onClick={() => setChatText("@supervisor Проанализируй это задание и сформируй технический план.")}>Сформировать план</button><button onClick={() => setChatText("Грок, проведи полный аудит проекта.")}>Полный аудит Groq</button><button onClick={() => setChatText("@tester Составь план тестирования текущего проекта.")}>QA-план</button></div></div>}
           {messages.map((message: Message) => {
             const isUser = message.role === "user";
@@ -596,7 +654,7 @@ function ChatView({ messages, sending, busyLabel, chatText, setChatText, chatAge
         <form className="chat-composer" onSubmit={sendChat}>
           <div className="composer-hint">ENTER TO SEND · SHIFT + ENTER FOR NEW LINE · @MENTIONS ROUTE AGENTS</div>
           <textarea value={chatText} onChange={event => setChatText(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendChat(); } }} placeholder="Сообщение команде… Например: @coder реализуй, @tester проверь." rows={3} />
-          <div className="composer-bottom"><div><span className="project-chip"><Folder size={12} />{projects.find((project: Project) => project.id === projectId)?.name || "Без проекта"}</span><select value={activeTaskId} onChange={event => setActiveTaskId(event.target.value)}><option value="">Без задачи</option>{tasks.map((task: any) => <option key={task.id} value={task.id}>{task.title}</option>)}</select></div><button disabled={sending || !chatText.trim()} className="button button-primary"><Send size={15} /> Отправить</button></div>
+          <div className="composer-bottom"><div><span className="project-chip"><Folder size={12} />{projects.find((project: Project) => project.id === projectId)?.name || "Без проекта"}</span><select value={activeTaskId} onChange={event => setActiveTaskId(event.target.value)}><option value="">Без задачи</option>{tasks.map(task => <option key={task.id} value={task.id}>{task.title}</option>)}</select></div><button disabled={sending || !chatText.trim()} className="button button-primary"><Send size={15} /> Отправить</button></div>
         </form>
       </section>
       <aside className="chat-side">
@@ -607,13 +665,13 @@ function ChatView({ messages, sending, busyLabel, chatText, setChatText, chatAge
   </>;
 }
 
-function AgentsView({ settings, metrics, setEditAgent, setView }: any) {
+function AgentsView({ settings, metrics, setEditAgent, setView }: AgentsViewProps) {
   return <>
     <SectionTitle eyebrow="AGENT MANAGEMENT" title="Агенты" description="Пять ролей с независимыми моделями, системными промптами и параметрами." />
     <div className="agent-card-grid">
       {(["designer", "coder", "tester", "supervisor", "groq"] as AgentKey[]).map(key => {
         const agent = settings?.agents.find((item: Agent) => item.agentKey === key);
-        const usage = metrics?.byAgent.find((item: any) => item.key === key);
+        const usage = metrics?.byAgent.find(item => item.key === key);
         return <article className="agent-card panel" key={key}>
           <div className="agent-card-top"><AgentAvatar agentKey={key} /><Status value={agent?.enabled ? "IDLE" : "DISABLED"} /></div>
           <div className="eyebrow">AGENT / {key.toUpperCase()}</div>
@@ -627,25 +685,25 @@ function AgentsView({ settings, metrics, setEditAgent, setView }: any) {
   </>;
 }
 
-function TasksView({ tasks, taskForm, setTaskForm, createTask, projectId, setActiveTaskId, setView }: any) {
+function TasksView({ tasks, taskForm, setTaskForm, createTask, projectId, setActiveTaskId, setView }: TasksViewProps) {
   return <>
     <SectionTitle eyebrow="TASK MANAGEMENT" title="Задачи" description="Задания, приоритеты, исполнители и история выполнения." />
     <div className="tasks-layout">
       <form className="panel form-panel" onSubmit={createTask}><div className="eyebrow">NEW TASK</div><h2>Создать задачу</h2>
         {!projectId && <div className="form-note">Для создания задачи выберите проект.</div>}
-        <label>Название<input value={taskForm.title} onChange={e => setTaskForm((v: any) => ({ ...v, title: e.target.value }))} required minLength={3} placeholder="Например, добавить восстановление пароля" /></label>
-        <label>Описание<textarea value={taskForm.description} onChange={e => setTaskForm((v: any) => ({ ...v, description: e.target.value }))} required minLength={5} rows={5} placeholder="Ожидаемое поведение, ограничения, критерии приёмки…" /></label>
-        <div className="form-row"><label>Приоритет<select value={taskForm.priority} onChange={e => setTaskForm((v: any) => ({ ...v, priority: e.target.value }))}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical</option></select></label><label>Ответственный<select value={taskForm.assignedTo} onChange={e => setTaskForm((v: any) => ({ ...v, assignedTo: e.target.value }))}><option value="supervisor">Supervisor</option><option value="designer">Designer</option><option value="coder">Coder</option><option value="tester">Tester</option><option value="groq">Groq</option><option value="all">All agents</option></select></label></div>
+        <label>Название<input value={taskForm.title} onChange={e => setTaskForm((v) => ({ ...v, title: e.target.value }))} required minLength={3} placeholder="Например, добавить восстановление пароля" /></label>
+        <label>Описание<textarea value={taskForm.description} onChange={e => setTaskForm((v) => ({ ...v, description: e.target.value }))} required minLength={5} rows={5} placeholder="Ожидаемое поведение, ограничения, критерии приёмки…" /></label>
+        <div className="form-row"><label>Приоритет<select value={taskForm.priority} onChange={e => setTaskForm((v) => ({ ...v, priority: e.target.value }))}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="critical">Critical</option></select></label><label>Ответственный<select value={taskForm.assignedTo} onChange={e => setTaskForm((v) => ({ ...v, assignedTo: e.target.value }))}><option value="supervisor">Supervisor</option><option value="designer">Designer</option><option value="coder">Coder</option><option value="tester">Tester</option><option value="groq">Groq</option><option value="all">All agents</option></select></label></div>
         <button className="button button-primary button-full" disabled={!projectId}><Plus size={15} /> Создать задачу</button>
       </form>
       <section className="panel task-list-panel"><div className="panel-heading"><div><div className="eyebrow">BACKLOG</div><h2>Все задачи <span className="count-badge">{tasks.length}</span></h2></div></div>
-        {tasks.length === 0 ? <EmptyState title="Список пуст" text="Создайте первую задачу слева." /> : <div className="task-list">{tasks.map((task: any) => <div className="task-row" key={task.id}><div className={`priority-marker priority-${task.priority}`} /><div className="task-row-copy"><strong>{task.title}</strong><small>{task.project?.name} · {agentName(task.assignedTo)} · {dateTime(task.createdAt)}</small><p>{task.description}</p></div><div className="task-row-actions"><Status value={task.status} /><button className="icon-button" title="Открыть в чате" onClick={() => { setActiveTaskId(task.id); setView("chat"); }}><MessageSquare size={15} /></button></div></div>)}</div>}
+        {tasks.length === 0 ? <EmptyState title="Список пуст" text="Создайте первую задачу слева." /> : <div className="task-list">{tasks.map(task => <div className="task-row" key={task.id}><div className={`priority-marker priority-${task.priority}`} /><div className="task-row-copy"><strong>{task.title}</strong><small>{task.project?.name} · {agentName(task.assignedTo)} · {dateTime(task.createdAt)}</small><p>{task.description}</p></div><div className="task-row-actions"><Status value={task.status} /><button className="icon-button" title="Открыть в чате" onClick={() => { setActiveTaskId(task.id); setView("chat"); }}><MessageSquare size={15} /></button></div></div>)}</div>}
       </section>
     </div>
   </>;
 }
 
-function WorkflowView({ title, setTitle, description, setDescription, includeGroq, setIncludeGroq, start, busy, workflows, projectId, setView }: any) {
+function WorkflowView({ title, setTitle, description, setDescription, includeGroq, setIncludeGroq, start, busy, workflows, projectId, setView }: WorkflowViewProps) {
   const stages = [{ n: "01", label: "Планирование", role: "SUPERVISOR" }, { n: "02", label: "Дизайн-спецификация", role: "DESIGNER" }, { n: "03", label: "Проверка требований", role: "SUPERVISOR" }, { n: "04", label: "Реализация", role: "CODER" }, { n: "05", label: "QA-проверка", role: "TESTER" }, { n: "06", label: "Code Review", role: "SUPERVISOR" }, { n: "07", label: "Исправления и повторная проверка", role: "TEAM" }, { n: "08", label: "Независимый аудит", role: "GROQ" }];
   return <>
     <SectionTitle eyebrow="ORCHESTRATION ENGINE" title="Workflow" description="Последовательный процесс с контролем качества и ограниченным циклом доработок." />
@@ -666,7 +724,7 @@ function WorkflowView({ title, setTitle, description, setDescription, includeGro
   </>;
 }
 
-function AuditView({ target, setTarget, scope, setScope, prompt, setPrompt, runAudit, busy, audits, auditResult, exportAudit }: any) {
+function AuditView({ target, setTarget, scope, setScope, prompt, setPrompt, runAudit, busy, audits, auditResult, exportAudit }: AuditViewProps) {
   const selectedAudit = audits[0];
   return <>
     <SectionTitle eyebrow="INDEPENDENT QUALITY REVIEW" title="Groq Audit" description="Независимая проверка команды с перекрёстными вопросами и сохранением полного журнала." right={<Status value={busy ? "RUNNING" : "READY"} />} />
@@ -689,7 +747,7 @@ function AuditView({ target, setTarget, scope, setScope, prompt, setPrompt, runA
   </>;
 }
 
-function ChecksView({ workflows, audits, setView }: any) {
+function ChecksView({ workflows, audits, setView }: ChecksViewProps) {
   const approved = workflows.filter((w: Workflow) => w.status === "APPROVED");
   const rejected = workflows.filter((w: Workflow) => ["REJECTED", "NEEDS REVISION", "BLOCKED"].includes(w.status));
   return <>
@@ -701,10 +759,10 @@ function ChecksView({ workflows, audits, setView }: any) {
   </>;
 }
 
-function ProjectsView({ projects, projectId, setProjectId, projectForm, setProjectForm, createProject }: any) {
+function ProjectsView({ projects, projectId, setProjectId, projectForm, setProjectForm, createProject }: ProjectsViewProps) {
   return <>
     <SectionTitle eyebrow="PROJECT CONTEXT" title="Проекты" description="Изолированные рабочие контексты, история задач и артефакты." />
-    <div className="projects-layout"><form className="panel form-panel" onSubmit={createProject}><div className="eyebrow">CREATE PROJECT</div><h2>Новый проект</h2><label>Название<input value={projectForm.name} onChange={e => setProjectForm((v: any) => ({ ...v, name: e.target.value }))} required minLength={2} placeholder="Название проекта" /></label><label>Описание<textarea rows={4} value={projectForm.description} onChange={e => setProjectForm((v: any) => ({ ...v, description: e.target.value }))} placeholder="Цель, стек, контекст…" /></label><button className="button button-primary button-full"><Plus size={15} /> Создать проект</button></form>
+    <div className="projects-layout"><form className="panel form-panel" onSubmit={createProject}><div className="eyebrow">CREATE PROJECT</div><h2>Новый проект</h2><label>Название<input value={projectForm.name} onChange={e => setProjectForm((v) => ({ ...v, name: e.target.value }))} required minLength={2} placeholder="Название проекта" /></label><label>Описание<textarea rows={4} value={projectForm.description} onChange={e => setProjectForm((v: any) => ({ ...v, description: e.target.value }))} placeholder="Цель, стек, контекст…" /></label><button className="button button-primary button-full"><Plus size={15} /> Создать проект</button></form>
       <div className="project-grid">{projects.map((project: Project) => <button className={`panel project-card ${project.id === projectId ? "selected" : ""}`} key={project.id} onClick={() => setProjectId(project.id)}><div className="project-card-top"><div className="project-icon"><Folder size={19} /></div>{project.id === projectId && <Status value="ACTIVE" />}</div><h3>{project.name}</h3><p>{project.description || "Описание не задано."}</p><div className="project-card-stats"><span>{project._count?.tasks || 0} задач</span><span>{project._count?.artifacts || 0} файлов</span><span>{project._count?.messages || 0} сообщений</span></div><small>CREATED {dateTime(project.createdAt)}</small></button>)}
         {projects.length === 0 && <EmptyState title="Создайте первый проект" text="Проекты разделяют контекст и историю рабочих сессий." />}
       </div>
@@ -712,7 +770,7 @@ function ProjectsView({ projects, projectId, setProjectId, projectForm, setProje
   </>;
 }
 
-function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent, saveFile }: any) {
+function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent, saveFile }: FilesViewProps) {
   return <>
     <SectionTitle eyebrow="ARTIFACT STORAGE" title="Файлы" description="Кодовые артефакты, отчёты и сохранённые версии." right={<span className="count-badge">{artifacts.length} files</span>} />
     <div className="files-layout"><section className="panel files-list"><div className="panel-heading"><h2>Project artifacts</h2><Search size={15} /></div>{artifacts.length === 0 ? <EmptyState title="Нет файлов" text="Кодовые блоки и отчёты будут сохранены после работы агента." /> : artifacts.map((artifact: Artifact) => <button key={artifact.id} className={`file-row ${selectedFile?.id === artifact.id ? "selected" : ""}`} onClick={() => loadArtifact(artifact.id)}><FileCode2 size={16} /><span><strong>{artifact.filename}</strong><small>{artifact.language} · v{artifact.version} · {dateTime(artifact.createdAt)}</small></span><ChevronRight size={14} /></button>)}</section>
@@ -721,7 +779,7 @@ function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent,
   </>;
 }
 
-function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sandboxDecision, setSandboxDecision, sandboxBusy, sandboxResult, runSandbox, artifacts, loadArtifact }: any) {
+function CodeView({ selectedFile, sandboxCode, setSandboxCode, setSandboxDecision, sandboxBusy, sandboxResult, runSandbox, artifacts, loadArtifact }: CodeViewProps) {
   return <>
     <SectionTitle eyebrow="CODE WORKSPACE / SANDBOX" title="Code Workspace" description="Просмотр сохранённых артефактов и изолированное выполнение JavaScript." />
     <div className="code-workspace-grid"><section className="panel code-browser"><div className="panel-heading"><div><div className="eyebrow">ARTIFACT TREE</div><h2>Файлы проекта</h2></div><GitBranch size={16} /></div>{artifacts.length === 0 ? <EmptyState title="Нет артефактов" text="Запустите workflow для создания файлов." /> : artifacts.map((file: Artifact) => <button className="file-row" key={file.id} onClick={() => loadArtifact(file.id)}><FileCode2 size={15} /><span><strong>{file.filename}</strong><small>{file.language} · v{file.version}</small></span></button>)}</section>
@@ -731,7 +789,7 @@ function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sand
   </>;
 }
 
-function HistoryView({ messages, workflows, audits }: any) {
+function HistoryView({ messages, workflows, audits }: HistoryViewProps) {
   const [tab, setTab] = useState("messages");
   return <>
     <SectionTitle eyebrow="AUDIT TRAIL" title="История" description="Сообщения, workflow и аудиты, сохранённые в базе данных." right={<button className="button" onClick={() => exportFile(`studio-history-${Date.now()}.json`, JSON.stringify({ messages, workflows, audits }, null, 2), "application/json")}><Download size={14} /> Экспорт JSON</button>} />
@@ -752,18 +810,18 @@ function CostsView({ metrics }: { metrics: Metrics | null }) {
     <div className="cost-disclaimer"><AlertCircle size={15} /><span>Суммы IISHKO рассчитаны по базовым тарифам из загруженного каталога до групповых множителей. Это справочный расчёт, не счёт провайдера. Groq и модели с неизвестной ценой не отображаются как $0.</span></div>
   </>;
 }
-function CostTable({ title, rows, max }: any) {
-  return <section className="panel cost-panel"><div className="panel-heading"><h2>{title}</h2></div>{rows.length === 0 ? <EmptyState title="Нет данных" text="После первых запросов здесь появится статистика." /> : rows.map((row: any) => <div className="cost-row" key={row.key}><div><strong>{row.key}</strong><small>{row.requests} requests · {integer(row.totalTokens)} tokens</small></div><div className="cost-bar"><i style={{ width: `${Math.max(2, row.knownCostUsd / max * 100)}%` }} /></div><b>{money(row.unknownCostRequests ? null : row.knownCostUsd)}</b></div>)}</section>;
+function CostTable({ title, rows, max }: CostTableProps) {
+  return <section className="panel cost-panel"><div className="panel-heading"><h2>{title}</h2></div>{rows.length === 0 ? <EmptyState title="Нет данных" text="После первых запросов здесь появится статистика." /> : rows.map(row => <div className="cost-row" key={row.key}><div><strong>{row.key}</strong><small>{row.requests} requests · {integer(row.totalTokens)} tokens</small></div><div className="cost-bar"><i style={{ width: `${Math.max(2, row.knownCostUsd / max * 100)}%` }} /></div><b>{money(row.unknownCostRequests ? null : row.knownCostUsd)}</b></div>)}</section>;
 }
 
-function SettingsView({ settings, setSettings, keyInputs, setKeyInputs, groqKeyInput, setGroqKeyInput, save, saving, checkProvider, filteredModels, modelSearch, setModelSearch }: any) {
+function SettingsView({ settings, setSettings, keyInputs, setKeyInputs, groqKeyInput, setGroqKeyInput, save, saving, checkProvider, filteredModels, modelSearch, setModelSearch }: SettingsViewProps) {
   const [selectedAgent, setSelectedAgent] = useState<AgentKey>("designer");
   const agent = settings?.agents.find((item: Agent) => item.agentKey === selectedAgent);
   function updateAgent(patch: Partial<Agent>) {
-    setSettings((old: SettingsState) => ({ ...old, agents: old.agents.map(item => item.agentKey === selectedAgent ? { ...item, ...patch } : item) }));
+    setSettings(old => old ? ({ ...old, agents: old.agents.map(item => item.agentKey === selectedAgent ? { ...item, ...patch } : item) }) : old);
   }
-  function updateSetting(patch: Record<string, any>) {
-    setSettings((old: SettingsState) => ({ ...old, settings: { ...(old.settings || {}), ...patch } }));
+  function updateSetting(patch: Partial<NonNullable<SettingsState["settings"]>>) {
+    setSettings(old => old ? ({ ...old, settings: { ...(old.settings || { providerMode: "auto", manualIishkoSlot: 1, maxTaskUsd: null, maxDayUsd: null, maxMonthUsd: null, hardStopBudget: true, maxWorkflowLoops: 2 }), ...patch } }) : old);
   }
   return <>
     <SectionTitle eyebrow="SYSTEM CONFIGURATION" title="Настройки" description="Провайдеры, модели, роли агентов, маршрутизация ключей и финансовые ограничения." right={<button className="button button-primary" onClick={save} disabled={saving}>{saving ? "Сохранение…" : "Сохранить настройки"} <Check size={14} /></button>} />
@@ -773,7 +831,7 @@ function SettingsView({ settings, setSettings, keyInputs, setKeyInputs, groqKeyI
           <p className="settings-help">Ключи шифруются на сервере. Секреты не возвращаются в браузер и не попадают в логи.</p>
           <div className="key-grid">{[1,2,3,4].map(slot => {
             const item = settings?.providers.iishko.find((key: ApiKey) => key.slot === slot);
-            return <div className="key-card" key={slot}><div className="key-card-head"><strong>IISHKO KEY {slot}</strong><Status value={item?.status || "EMPTY"} /></div><div className="key-input-row"><input type="password" autoComplete="new-password" placeholder={item?.masked || "Вставить API key"} value={keyInputs[String(slot)] || ""} onChange={e => setKeyInputs((old: any) => ({ ...old, [slot]: e.target.value }))} /><button className="icon-button" title="Проверить" onClick={() => checkProvider("IISHKO", slot)} disabled={!item?.configured}><RefreshCw size={14} /></button></div><div className="key-card-foot"><span>{item?.requests || 0} requests · {integer(item?.inputTokens + item?.outputTokens)} tokens</span><button className="text-button" onClick={() => setSettings((old: SettingsState) => ({ ...old, providers: { ...old.providers, iishko: old.providers.iishko.map((key: ApiKey) => key.slot === slot ? { ...key, enabled: !key.enabled } : key) } }))}>{item?.enabled ? "Отключить" : "Включить"}</button></div>{item?.lastError && <small className="key-error">{item.lastError}</small>}</div>;
+            return <div className="key-card" key={slot}><div className="key-card-head"><strong>IISHKO KEY {slot}</strong><Status value={item?.status || "EMPTY"} /></div><div className="key-input-row"><input type="password" autoComplete="new-password" placeholder={item?.masked || "Вставить API key"} value={keyInputs[String(slot)] || ""} onChange={e => setKeyInputs(old => ({ ...old, [slot]: e.target.value }))} /><button className="icon-button" title="Проверить" onClick={() => checkProvider("IISHKO", slot)} disabled={!item?.configured}><RefreshCw size={14} /></button></div><div className="key-card-foot"><span>{item?.requests || 0} requests · {integer(item?.inputTokens + item?.outputTokens)} tokens</span><button className="text-button" onClick={() => setSettings(old => old ? ({ ...old, providers: { ...old.providers, iishko: old.providers.iishko.map(key => key.slot === slot ? { ...key, enabled: !key.enabled } : key) } }) : old)}>{item?.enabled ? "Отключить" : "Включить"}</button></div>{item?.lastError && <small className="key-error">{item.lastError}</small>}</div>;
           })}</div>
           <div className="form-row settings-routing"><label>Режим маршрутизации<select value={settings?.settings?.providerMode || "auto"} onChange={e => updateSetting({ providerMode: e.target.value })}><option value="auto">Автоматический failover</option><option value="balanced">Равномерная нагрузка</option><option value="manual">Ручной ключ</option></select></label><label>Ручной ключ<select value={settings?.settings?.manualIishkoSlot || 1} onChange={e => updateSetting({ manualIishkoSlot: Number(e.target.value) })}><option value="1">KEY 1</option><option value="2">KEY 2</option><option value="3">KEY 3</option><option value="4">KEY 4</option></select></label></div>
           <div className="provider-check-note">/models подтверждает доступ к каталогу, но не к каждому model route. Реальная доступность модели проверяется успешным completion.</div>
