@@ -62,7 +62,8 @@ describe("workflow deadline and safe errors", () => {
   });
 
   it("keeps provider HTTP status as a safe diagnostic code", () => {
-    expect(getWorkflowFailure(new Error("Provider returned HTTP 429: private response text"))).toEqual({
+    const providerError = Object.assign(new Error("private provider response details"), { status: 429 });
+    expect(getWorkflowFailure(providerError)).toEqual({
       code: "PROVIDER_HTTP_429",
       message: "Provider request failed with HTTP 429."
     });
