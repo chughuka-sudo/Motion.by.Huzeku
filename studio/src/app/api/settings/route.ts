@@ -88,6 +88,7 @@ export async function POST(request: Request) {
   if (!checkSameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   try {
     const user = await requireUser();
+    await ensureAgentConfigs(user.id);
     const body = settingsSchema.parse(await request.json());
     const settingsData = {
       ...(body.providerMode ? { providerMode: body.providerMode } : {}),
@@ -106,10 +107,9 @@ export async function POST(request: Request) {
       });
     }
     for (const agent of body.agents || []) {
-      await prisma.agentConfig.upsert({
+      await prisma.agentConfig.update({
         where: { userId_agentKey: { userId: user.id, agentKey: agent.agentKey } },
-        create: { userId: user.id, ...agent },
-        update: {
+        data: {
           provider: agent.provider, modelId: agent.modelId, systemPrompt: agent.systemPrompt,
           enabled: agent.enabled, temperature: agent.temperature, topP: agent.topP, maxTokens: agent.maxTokens
         }
