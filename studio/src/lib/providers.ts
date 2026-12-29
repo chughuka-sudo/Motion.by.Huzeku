@@ -109,7 +109,7 @@ async function enforceBudget(input: CompletionInput, provider: Provider, message
       ? [{ name: "day", limit: settings.maxDayUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) } } }]
       : []),
     ...(settings.maxMonthUsd != null && settings.maxMonthUsd > 0
-      ? [{ name: "month", limit: settings.maxMonthUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } } }
+      ? [{ name: "month", limit: settings.maxMonthUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } } }]
       : [])
   ];
 
