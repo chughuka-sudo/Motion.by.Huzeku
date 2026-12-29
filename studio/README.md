@@ -88,8 +88,8 @@ Budget thresholds are checked before provider calls and stop further paid calls 
 
 ## Current limitations
 
-- Workflow requests run synchronously in a Node.js request. Use a persistent Node host with an appropriate request timeout for long jobs; a durable distributed queue/worker is not included yet.
-- Chat replies are returned after each agent finishes; the current implementation does not stream partial tokens or provide server-side cancellation.
+- Workflow requests still run synchronously in a Node.js request. A four-minute execution deadline aborts active provider requests. When the workflow list is requested, stale `RUNNING` rows older than the deadline plus 30 seconds are recovered as `BLOCKED`; this is request-triggered recovery, not a background worker. Use a persistent Node host with an appropriate request timeout; a durable distributed queue/worker is not included yet.
+- Chat replies are returned after each agent finishes; partial tokens are not streamed and users cannot cancel a running request from the UI. Each workflow has an internal four-minute deadline propagated to provider HTTP requests through `AbortSignal`.
 - The database schema is SQLite and targets a single persistent Node instance. Do not deploy it on an ephemeral filesystem or horizontally scale it without migrating to PostgreSQL and adding shared job/rate-limit infrastructure.
 - The sandbox currently executes JavaScript only. It requires Docker installed on the same host and the runner image built before use.
 - File workspace stores text/code artifacts and their versions in the database. It is not a mounted arbitrary repository filesystem and does not yet create Git commits or apply patches to the checked-out project.
@@ -109,4 +109,4 @@ Rate limiting uses persistent database-backed fixed windows for login, chat, wor
 - `npm run start` — schema sync, seed owner, production server.
 - `npm run typecheck` — TypeScript check.
 - `npm run create-admin` — create/update owner account using environment credentials.
-- `npm test` — Vitest. The current suite contains seven unit checks: four for token-cost calculations (known and unknown prices, zero usage and invalid token counts) and three for optional Groq audit outcomes (skipped, completed and failed). It does not yet include provider API integration tests.
+- `npm test` — Vitest. The current suite contains ten unit checks: four for token-cost calculations (known and unknown prices, zero usage and invalid token counts), three for optional Groq audit outcomes (skipped, completed and failed), and three for workflow deadline/error handling. It does not yet include provider API integration tests.
