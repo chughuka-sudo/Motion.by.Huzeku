@@ -26,6 +26,7 @@ const settingsSchema = z.object({
   agents: z.array(agentSchema).max(5).optional(),
   keys: z.record(z.string(), z.string()).optional(),
   disableKeys: z.array(z.number().int().min(1).max(4)).optional(),
+  enableKeys: z.array(z.number().int().min(1).max(4)).optional(),
   clearKeys: z.array(z.number().int().min(1).max(4)).optional(),
   groqKey: z.string().max(300).optional(),
   clearGroqKey: z.boolean().optional()
@@ -131,6 +132,9 @@ export async function POST(request: Request) {
         create: { userId: user.id, provider: "IISHKO", slot, ...data },
         update: data
       });
+    }
+    for (const slot of body.enableKeys || []) {
+      await prisma.providerKey.updateMany({ where: { userId: user.id, provider: "IISHKO", slot }, data: { enabled: true } });
     }
     for (const slot of body.disableKeys || []) {
       await prisma.providerKey.updateMany({ where: { userId: user.id, provider: "IISHKO", slot }, data: { enabled: false } });
