@@ -50,7 +50,7 @@ export async function reserveBudget(
     try {
       await prisma.$transaction(async tx => {
         await tx.budgetReservation.deleteMany({
-          where: { userId, expiresAt: { lte: now } }
+          where: { expiresAt: { lte: now } }
         });
 
         for (const limit of limits) {
