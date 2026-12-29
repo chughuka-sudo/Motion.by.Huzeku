@@ -204,7 +204,7 @@ ${task.description}`;
         title: audit?.status === "FAILED" ? "Workflow завершён без Groq Audit" : status === "APPROVED" ? "Задание принято надзирателем" : "Задание не прошло проверку",
         body: `${task.title}: ${finalReview.summary}${audit?.status === "FAILED" ? " Дополнительный аудит Groq не выполнен; основной результат сохранён." : ""}`
       }
-    });
+    }).catch(() => undefined);
     return { taskId: task.id, workflowId: workflow.id, status, review: finalReview, audit, log, artifactCount: artifacts.length };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Workflow failed";
