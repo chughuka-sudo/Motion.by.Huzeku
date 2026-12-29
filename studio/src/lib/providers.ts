@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { decryptSecret } from "@/lib/security";
 import { findModel, iishkoCatalog } from "@/lib/catalog";
 import { calculateTokenCost } from "@/lib/costs";
+import { releaseBudgetReservation, reserveBudget, type BudgetLimit } from "@/lib/budgets";
 
 type Provider = "IISHKO" | "GROQ";
 type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
@@ -105,44 +106,37 @@ function modelRates(provider: Provider, modelId: string) {
   };
 }
 
-async function enforceBudget(input: CompletionInput, provider: Provider, messages: ChatTurn[]) {
+async function reserveBudgetForCompletion(input: CompletionInput, provider: Provider, messages: ChatTurn[]) {
   const settings = await prisma.appSettings.findUnique({ where: { userId: input.userId } });
-  if (!settings?.hardStopBudget) return;
+  if (!settings?.hardStopBudget) return null;
   const now = new Date();
-  const limits = [
+  const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const dayKey = dayStart.toISOString().slice(0, 10);
+  const monthKey = monthStart.toISOString().slice(0, 7);
+  const limits: BudgetLimit[] = [
     ...(input.taskId && settings.maxTaskUsd != null && settings.maxTaskUsd > 0
-      ? [{ name: "task", limit: settings.maxTaskUsd, where: { taskId: input.taskId } }]
+      ? [{ scope: "task" as const, bucketKey: input.taskId, limitUsd: settings.maxTaskUsd, usageWhere: { taskId: input.taskId } }]
       : []),
     ...(settings.maxDayUsd != null && settings.maxDayUsd > 0
-      ? [{ name: "day", limit: settings.maxDayUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) } } }]
+      ? [{ scope: "day" as const, bucketKey: dayKey, limitUsd: settings.maxDayUsd, usageWhere: { startedAt: { gte: dayStart } } }]
       : []),
     ...(settings.maxMonthUsd != null && settings.maxMonthUsd > 0
-      ? [{ name: "month", limit: settings.maxMonthUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } } }]
+      ? [{ scope: "month" as const, bucketKey: monthKey, limitUsd: settings.maxMonthUsd, usageWhere: { startedAt: { gte: monthStart } } }]
       : [])
   ];
+  if (!limits.length) return null;
 
-  if (!limits.length) return;
   const rates = modelRates(provider, input.modelId);
   if (rates.input === null || rates.output === null) {
     throw new Error("Budget protection blocked this call because the model price is unknown.");
   }
-
   const inputTokens = estimateTokens(messages);
   const reservedUsd =
     (inputTokens * rates.input) / 1_000_000 +
     (input.maxTokens * rates.output) / 1_000_000;
 
-  for (const item of limits) {
-    const where = { userId: input.userId, ...(item.where || {}) };
-    const aggregate = await prisma.usageEvent.aggregate({
-      where,
-      _sum: { costTotalUsd: true }
-    });
-    const spent = aggregate._sum.costTotalUsd ?? 0;
-    if (spent + reservedUsd > (item.limit as number)) {
-      throw new Error(`Budget limit reached (${item.name}). Further paid requests are blocked.`);
-    }
-  }
+  return reserveBudget(input.userId, reservedUsd, limits);
 }
 
 async function updateKeyState(candidate: Candidate, patch: {
@@ -277,8 +271,6 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
     { role: "system", content: input.systemPrompt },
     { role: "user", content: input.prompt }
   ];
-  await enforceBudget(input, provider, messages);
-  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   const candidates = await getCandidates(input.userId, provider);
   if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   if (!candidates.length) {
@@ -292,9 +284,12 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   if (!eligibleCandidates.length) {
     throw new Error(`No configured IISHKO key confirmed model route "${modelId}" in its /models response.`);
   }
+  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   const rates = modelRates(provider, modelId);
-  let lastError: unknown;
-  for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
+  const reservationId = await reserveBudgetForCompletion(input, provider, messages);
+  try {
+    let lastError: unknown;
+    for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
     const candidate = eligibleCandidates[index];
     const startedAt = new Date();
     let result: { data: ProviderJson; content: string } | null = null;
@@ -392,8 +387,13 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
       lastError = workflowAborted ? new Error("WORKFLOW_DEADLINE_EXCEEDED") : error;
       break;
     }
+    }
+    throw lastError instanceof Error ? lastError : new Error("Provider request failed");
+  } finally {
+    if (reservationId) {
+      await releaseBudgetReservation(input.userId, reservationId).catch(() => undefined);
+    }
   }
-  throw lastError instanceof Error ? lastError : new Error("Provider request failed");
 }
 
 export async function checkProviderConnection(userId: string, providerInput: string, slot: number) {
