@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { runAgent } from "@/lib/agents";
 import { runGroqAudit } from "@/lib/audit";
 import { attemptOptionalAudit } from "@/lib/optional-audit";
+import { createWorkflowDeadline, getWorkflowFailure, WORKFLOW_EXECUTION_LIMIT_MS } from "@/lib/workflow-controls";
 
 type Review = {
   status: "APPROVED" | "NEEDS REVISION" | "REJECTED" | "BLOCKED";
@@ -75,16 +76,69 @@ export async function executeWorkflow(input: {
       iterationLimit
     }
   });
-  const log: Array<{ step: string; agent: string; status: string; response: string; at: string }> = [];
+  type WorkflowLogEntry = {
+    step: string;
+    agent: string;
+    status: string;
+    response?: string;
+    at: string;
+    startedAt?: string;
+    endedAt?: string;
+    durationMs?: number;
+    provider?: string;
+    modelId?: string;
+    errorCode?: string;
+  };
+  const log: WorkflowLogEntry[] = [];
+  const deadline = createWorkflowDeadline(WORKFLOW_EXECUTION_LIMIT_MS);
   const step = async (name: string, agent: "designer" | "coder" | "tester" | "supervisor" | "groq", prompt: string) => {
-    await prisma.workflowRun.update({ where: { id: workflow.id }, data: { currentStep: name, logJson: JSON.stringify(log) } });
-    const result = await runAgent({
-      userId: input.userId, agentKey: agent, projectId: input.projectId, taskId: task.id,
-      threadId: workflow.id, prompt
-    });
-    log.push({ step: name, agent, status: "completed", response: result.content, at: result.endedAt });
-    await prisma.workflowRun.update({ where: { id: workflow.id }, data: { logJson: JSON.stringify(log) } });
-    return result.content;
+    const startedAt = new Date();
+    const eventIndex = log.push({
+      step: name, agent, status: "step_started",
+      startedAt: startedAt.toISOString(), at: startedAt.toISOString()
+    }) - 1;
+    try {
+      const config = await prisma.agentConfig.findUnique({
+        where: { userId_agentKey: { userId: input.userId, agentKey: agent } },
+        select: { provider: true, modelId: true }
+      });
+      log[eventIndex].provider = config?.provider;
+      log[eventIndex].modelId = config?.modelId;
+      await prisma.workflowRun.update({
+        where: { id: workflow.id },
+        data: { currentStep: name, logJson: JSON.stringify(log) }
+      });
+      if (deadline.signal.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
+      const result = await runAgent({
+        userId: input.userId, agentKey: agent, projectId: input.projectId, taskId: task.id,
+        threadId: workflow.id, prompt, signal: deadline.signal
+      });
+      log.push({
+        step: name, agent, status: "step_completed", response: result.content,
+        startedAt: result.startedAt, endedAt: result.endedAt, at: result.endedAt,
+        durationMs: result.durationMs, provider: result.provider, modelId: result.modelId
+      });
+      await prisma.workflowRun.update({
+        where: { id: workflow.id },
+        data: { logJson: JSON.stringify(log) }
+      });
+      return result.content;
+    } catch (error) {
+      const endedAt = new Date();
+      const failure = getWorkflowFailure(error, deadline.signal);
+      log.push({
+        step: name, agent, status: "step_failed",
+        response: failure.message, errorCode: failure.code,
+        startedAt: startedAt.toISOString(), endedAt: endedAt.toISOString(),
+        at: endedAt.toISOString(), durationMs: endedAt.getTime() - startedAt.getTime(),
+        provider: log[eventIndex].provider, modelId: log[eventIndex].modelId
+      });
+      await prisma.workflowRun.update({
+        where: { id: workflow.id },
+        data: { currentStep: name, logJson: JSON.stringify(log) }
+      }).catch(() => undefined);
+      throw error;
+    }
   };
 
   const baseContext = `ПРОЕКТ: ${project.name}
@@ -127,7 +181,12 @@ ${task.description}`;
 
 
     let audit: { id: string | null; grade: number | null; status: "COMPLETED" | "FAILED" } | null = null;
+    const auditStartedAt = new Date();
     if (input.includeGroq) {
+      log.push({
+        step: "groq-audit", agent: "groq", status: "step_started",
+        startedAt: auditStartedAt.toISOString(), at: auditStartedAt.toISOString(), provider: "GROQ"
+      });
       await prisma.workflowRun.update({
         where: { id: workflow.id },
         data: { currentStep: "groq-audit", logJson: JSON.stringify(log) }
@@ -135,21 +194,30 @@ ${task.description}`;
     }
     const auditAttempt = await attemptOptionalAudit(input.includeGroq, () => runGroqAudit({
       userId: input.userId, projectId: input.projectId, taskId: task.id,
-      target: "project", scope: "workflow-final"
+      target: "project", scope: "workflow-final", signal: deadline.signal
     }));
     if (auditAttempt.status === "COMPLETED" && auditAttempt.result) {
       audit = { id: auditAttempt.result.audit.id, grade: auditAttempt.result.audit.grade, status: "COMPLETED" };
+      const auditEndedAt = new Date();
       log.push({
-        step: "groq-audit", agent: "groq", status: "completed",
-        response: "Optional independent audit completed.", at: new Date().toISOString()
+        step: "groq-audit", agent: "groq", status: "step_completed",
+        response: "Optional independent audit completed.",
+        startedAt: auditStartedAt.toISOString(), endedAt: auditEndedAt.toISOString(),
+        at: auditEndedAt.toISOString(), durationMs: auditEndedAt.getTime() - auditStartedAt.getTime(),
+        provider: "GROQ"
       });
     } else if (auditAttempt.status === "FAILED") {
       const failedAt = new Date();
       const failureSummary = "Дополнительный аудит Groq не завершён. Основной результат Supervisor сохранён.";
+      const optionalFailure = deadline.signal.aborted
+        ? getWorkflowFailure(new Error("WORKFLOW_DEADLINE_EXCEEDED"), deadline.signal)
+        : null;
       log.push({
-        step: "groq-audit", agent: "groq", status: "failed",
+        step: "groq-audit", agent: "groq", status: "step_failed",
         response: "Optional Groq audit failed; main Supervisor result was preserved. Provider error details are omitted.",
-        at: failedAt.toISOString()
+        startedAt: auditStartedAt.toISOString(), endedAt: failedAt.toISOString(),
+        at: failedAt.toISOString(), durationMs: failedAt.getTime() - auditStartedAt.getTime(),
+        provider: "GROQ", errorCode: optionalFailure?.code || "OPTIONAL_AUDIT_FAILED"
       });
       const failedAudit = await prisma.audit.create({
         data: {
@@ -194,16 +262,24 @@ ${task.description}`;
     }).catch(() => undefined);
     return { taskId: task.id, workflowId: workflow.id, status, review: finalReview, audit, log, artifactCount: artifacts.length };
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Workflow failed";
-    log.push({ step: "workflow-error", agent: "system", status: "failed", response: message, at: new Date().toISOString() });
+    const failure = getWorkflowFailure(error, deadline.signal);
+    const message = failure.message;
+    const endedAt = new Date();
+    log.push({
+      step: "workflow-error", agent: "system", status: "step_failed",
+      response: message, errorCode: failure.code,
+      at: endedAt.toISOString(), endedAt: endedAt.toISOString()
+    });
     await prisma.task.update({ where: { id: task.id }, data: { status: "blocked" } }).catch(() => undefined);
     await prisma.workflowRun.update({
       where: { id: workflow.id },
-      data: { status: "BLOCKED", currentStep: "blocked", logJson: JSON.stringify(log), endedAt: new Date() }
+      data: { status: "BLOCKED", currentStep: "blocked", logJson: JSON.stringify(log), endedAt }
     }).catch(() => undefined);
     await prisma.notification.create({
       data: { userId: input.userId, type: "blocked", title: "Workflow остановлен", body: message }
     }).catch(() => undefined);
-    return { taskId: task.id, workflowId: workflow.id, status: "BLOCKED", error: message, log };
+    return { taskId: task.id, workflowId: workflow.id, status: "BLOCKED", error: message, errorCode: failure.code, log };
+  } finally {
+    deadline.dispose();
   }
 }
