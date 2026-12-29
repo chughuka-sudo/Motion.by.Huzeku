@@ -1,20 +1,7 @@
 import { prisma } from "@/lib/db";
 import { runAgent } from "@/lib/agents";
 import { runGroqAudit } from "@/lib/audit";
-
-export type OptionalAuditStatus = "SKIPPED" | "COMPLETED" | "FAILED";
-
-export async function attemptOptionalAudit<T>(
-  enabled: boolean,
-  action: () => Promise<T>
-): Promise<{ status: OptionalAuditStatus; result: T | null }> {
-  if (!enabled) return { status: "SKIPPED", result: null };
-  try {
-    return { status: "COMPLETED", result: await action() };
-  } catch {
-    return { status: "FAILED", result: null };
-  }
-}
+import { attemptOptionalAudit } from "@/lib/optional-audit";
 
 type Review = {
   status: "APPROVED" | "NEEDS REVISION" | "REJECTED" | "BLOCKED";
