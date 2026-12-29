@@ -53,7 +53,11 @@ databaseDescribe("serializable budget reservations", () => {
       });
       expect(active._sum.amountUsd).toBeCloseTo(0.65);
     } finally {
-      await prisma.budgetReservation.deleteMany({ where: { userId: user.id } });
+      const reservations = await prisma.budgetReservation.findMany({
+        where: { userId: user.id, scope: "day", bucketKey },
+        select: { requestId: true }
+      });
+      await Promise.all(reservations.map(item => releaseBudgetReservation(user.id, item.requestId)));
       await prisma.user.delete({ where: { id: user.id } });
     }
   });
