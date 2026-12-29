@@ -372,3 +372,40 @@ Security decisions:
 Next verification:
 - Wait for current CI on the updated HEAD to finish, including ARM64 image build.
 - If CI passes, provide the user with the VM creation values and command sequence. Do not claim the OCI VM/app has been provisioned: no OCI account or cloud provisioning access was supplied.
+
+
+## Amvera deployment — personal single-owner target (2026-12-29)
+
+The user cancelled Oracle Cloud and selected Amvera. Treat Amvera as the active deployment target; Oracle is superseded and must not be presented as the recommended path.
+
+Verified platform constraints from current Amvera documentation:
+- Dockerfile builds are supported, but Docker Compose is explicitly not supported. Deploy one classic Docker container.
+- The source repository is the Docker build context. A custom Dockerfile path is relative to the source root.
+- `amvera.yaml` configures `run.containerPort` and `run.persistenceMount`.
+- Persistent Data is mounted at `/data` by default and must be used for all runtime-mutated files, including SQLite. Artifacts may be replaced on restart/rebuild.
+- Amvera's own Next.js + SQLite example uses the persistent Data directory and Node.js runtime.
+- Amvera documents automatic daily Data backups with a maximum of two retained backups; these are physical file copies, not SQLite Backup API-consistent snapshots. Do not overstate this as a guaranteed consistent SQLite backup.
+
+Repository changes made:
+- Root `Dockerfile` builds the app from `studio/` with repository root as build context; uses Node 22, generates Prisma Client, builds Next.js, then launches the app as the unprivileged `node` user.
+- Root `.dockerignore` excludes git metadata, dependencies, build output, local env files and database files.
+- Root `amvera.yaml` selects Docker, the root Dockerfile, persistent mount `/data` and container port 3000.
+- `deploy/amvera/entrypoint.sh` prepares ownership of mounted Data and drops privileges to `node` before starting.
+- `deploy/amvera/.env.example` lists runtime variables for entry into Amvera Variables/Secrets UI; real secrets must never be committed.
+- Root README and Studio README point to Amvera.
+- CI now builds the repository-root Docker image for linux/amd64 as well as running app tests and Next.js production build.
+
+Deployment invariants:
+- One app instance/replica only. SQLite is not a multi-replica shared database.
+- `DATABASE_URL=file:/data/studio.db`; never put runtime SQLite under `/app`.
+- Set `AUTH_SECRET`, `API_KEY_ENCRYPTION_KEY`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` as Amvera runtime secrets before first launch.
+- Keep `SANDBOX_ENABLED=false`. Amvera's app container is not a Docker host; no host Docker socket is available or should be assumed.
+- Set `APP_URL` to the assigned HTTPS domain once created.
+- Enter IISHKO/Groq credentials later in Studio Settings rather than in Git.
+- No Amvera app has been created and no deployment has been run; the user must create/link the Amvera project and provide its non-secret build/deploy status for troubleshooting.
+
+Next:
+1. Confirm CI on the latest HEAD, especially root Docker image build.
+2. Give the user the Amvera setup sequence: create a Docker app, connect this repository and the `ai-studio/initial-platform` branch, ensure root `amvera.yaml` is detected, set runtime secrets, build/deploy, and verify `/api/health`.
+3. Verify that the project is configured for one replica. Do not enable multi-replica scaling with SQLite.
+4. Explain Amvera Data backup retention and limitations; encourage periodic off-platform backup and test restore.
