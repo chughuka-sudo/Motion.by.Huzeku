@@ -23,6 +23,7 @@ model User {
   workflows     WorkflowRun[]
   audits        Audit[]
   usageEvents   UsageEvent[]
+  budgetReservations BudgetReservation[]
   artifacts     Artifact[]
   notifications Notification[]
 }
@@ -183,6 +184,21 @@ model Audit {
   task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
   @@index([userId, createdAt])
   @@index([projectId, createdAt])
+}
+
+model BudgetReservation {
+  id         String   @id @default(cuid())
+  requestId  String
+  userId     String
+  scope      String
+  bucketKey  String
+  amountUsd  Float
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([requestId, scope])
+  @@index([userId, scope, bucketKey, expiresAt])
+  @@index([expiresAt])
 }
 
 model UsageEvent {
