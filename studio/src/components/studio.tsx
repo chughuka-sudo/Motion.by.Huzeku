@@ -350,14 +350,18 @@ export default function StudioApp() {
     setSending(true);
     setBusyLabel("Workflow выполняется последовательно");
     try {
-      const result = await api<{ status: string }>("/api/workflows", {
+      const result = await api<{ status: string; audit: { status: "COMPLETED" | "FAILED"; id: string | null; grade: number | null } | null }>("/api/workflows", {
         method: "POST",
         body: JSON.stringify({
           projectId, title: workflowTitle, description: workflowDescription,
           includeGroq, iterationLimit: settings?.settings?.maxWorkflowLoops ?? 2
         })
       });
-      setToast(result.status === "APPROVED" ? "Результат принят надзирателем" : `Workflow остановлен: ${result.status}`);
+       setToast(result.audit?.status === "FAILED"
+        ? result.status === "APPROVED"
+          ? "Результат принят; дополнительный Groq Audit не выполнен"
+          : `Workflow ${result.status}; Groq Audit не выполнен`
+        : result.status === "APPROVED" ? "Результат принят надзирателем" : `Workflow остановлен: ${result.status}`);
       setWorkflowTitle("");
       setWorkflowDescription("");
       await refresh(true);
