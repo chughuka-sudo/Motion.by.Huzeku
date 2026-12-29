@@ -24,7 +24,12 @@ export function getWorkflowFailure(error: unknown, signal?: AbortSignal): { code
   if (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)) {
     return { code: "PROVIDER_TIMEOUT", message: "The provider request timed out before returning a response." };
   }
-  const httpStatus = rawMessage.match(/^Provider returned HTTP (\d+)/)?.[1];
+  const statusFromError = error !== null && typeof error === "object" && "status" in error
+    ? (error as { status?: unknown }).status
+    : undefined;
+  const httpStatus = typeof statusFromError === "number" && Number.isInteger(statusFromError)
+    ? String(statusFromError)
+    : rawMessage.match(/^Provider returned HTTP (\d+)/)?.[1];
   if (httpStatus) {
     return { code: `PROVIDER_HTTP_${httpStatus}`, message: `Provider request failed with HTTP ${httpStatus}.` };
   }
