@@ -100,6 +100,8 @@ Budget thresholds are checked before provider calls and stop further paid calls 
 
 A GitHub Actions workflow under `.github/workflows/studio-ci.yml` installs dependencies, generates Prisma Client, runs TypeScript and unit checks, then builds the Next.js application on pushes and pull requests affecting `studio/`.
 
+Rate limiting uses persistent database-backed fixed windows for login, chat, workflow, audit and provider-check endpoints. The configured thresholds are enforced server-side and return HTTP 429 after the bucket is exhausted.
+
 ## Scripts
 
 - `npm run dev` — schema sync, seed owner, local dev server.
@@ -107,4 +109,4 @@ A GitHub Actions workflow under `.github/workflows/studio-ci.yml` installs depen
 - `npm run start` — schema sync, seed owner, production server.
 - `npm run typecheck` — TypeScript check.
 - `npm run create-admin` — create/update owner account using environment credentials.
-- `npm test` — Vitest (tests are included for pricing and provider helper behaviour).
+- `npm test` — Vitest. The current suite contains four unit checks for token-cost calculations (known and unknown prices, zero usage and invalid token counts); it does not yet include provider API integration tests.
