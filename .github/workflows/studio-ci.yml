@@ -24,8 +24,14 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npx prisma generate
+      - run: npx prisma db push --skip-generate
+        env:
+          DATABASE_URL: "file:./ci.db"
       - run: npm run typecheck
       - run: npm test
+        env:
+          DATABASE_URL: "file:./ci.db"
+          RUN_DB_INTEGRATION_TESTS: "true"
       - run: npm run build
         env:
           DATABASE_URL: "file:./ci.db"
