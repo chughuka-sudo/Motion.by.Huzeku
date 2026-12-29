@@ -4,14 +4,20 @@ on:
   pull_request:
     paths:
       - "studio/**"
-      - "deploy/oracle/**"
+      - "deploy/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "amvera.yaml"
   push:
     branches:
       - main
       - "ai-studio/**"
     paths:
       - "studio/**"
-      - "deploy/oracle/**"
+      - "deploy/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "amvera.yaml"
 
 jobs:
   verify:
@@ -46,7 +52,8 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - uses: docker/build-push-action@v6
         with:
-          context: ./studio
-          platforms: linux/arm64
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
           push: false
-          tags: motion-huzeku-ai-studio:ci-arm64
+          tags: motion-huzeku-ai-studio:ci-amvera
