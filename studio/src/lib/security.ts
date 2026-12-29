@@ -91,6 +91,7 @@ export async function requireUser() {
 export function jsonError(error: unknown) {
   const message = error instanceof Error ? error.message : "Unexpected server error";
   if (message === "UNAUTHENTICATED") return Response.json({ error: "Authentication required" }, { status: 401 });
+  if (message === "RATE_LIMITED") return Response.json({ error: "Слишком много запросов. Попробуйте позже." }, { status: 429 });
   const safe = message.length > 500 ? message.slice(0, 500) : message;
   return Response.json({ error: safe }, { status: 500 });
 }
@@ -105,4 +106,22 @@ export function checkSameOrigin(request: Request) {
   } catch {
     return false;
   }
+}
+
+export async function consumeRateLimit(identity: string, route: string, limit: number, windowMs: number) {
+  const now = Date.now();
+  const bucket = Math.floor(now / windowMs);
+  const windowStart = new Date(bucket * windowMs);
+  const expiresAt = new Date((bucket + 1) * windowMs);
+  const key = createHash("sha256").update(identity + ":" + route + ":" + bucket).digest("hex");
+  const record = await prisma.rateLimit.upsert({
+    where: { key },
+    create: { key, count: 1, windowStart, expiresAt },
+    update: { count: { increment: 1 } }
+  });
+  if (record.count > limit) throw new Error("RATE_LIMITED");
+  if (bucket % 97 === 0) {
+    await prisma.rateLimit.deleteMany({ where: { expiresAt: { lt: new Date(now - 86_400_000) } } }).catch(() => undefined);
+  }
+  return { remaining: Math.max(0, limit - record.count), resetAt: expiresAt.toISOString() };
 }
