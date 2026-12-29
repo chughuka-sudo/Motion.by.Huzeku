@@ -313,7 +313,8 @@ export default function StudioApp() {
           projectId: projectId || null,
           taskId: activeTaskId || null,
           target: selectedAuditTarget,
-          scope: auditScope
+          scope: auditScope,
+          focus: auditPrompt
         })
       });
       setAuditResult(result.conclusion);
@@ -368,6 +369,8 @@ export default function StudioApp() {
       const keys: Record<string, string> = {};
       for (const [slot, value] of Object.entries(keyInputs)) if (value.trim()) keys[slot] = value.trim();
       if (Object.keys(keys).length) payload.keys = keys;
+      payload.enableKeys = settings.providers.iishko.filter((key: ApiKey) => key.enabled).map((key: ApiKey) => key.slot);
+      payload.disableKeys = settings.providers.iishko.filter((key: ApiKey) => !key.enabled).map((key: ApiKey) => key.slot);
       if (groqKeyInput.trim()) payload.groqKey = groqKeyInput.trim();
       await api("/api/settings", { method: "POST", body: JSON.stringify(payload) });
       setKeyInputs({});
@@ -482,7 +485,14 @@ export default function StudioApp() {
           {view === "audit" && <AuditView target={selectedAuditTarget} setTarget={setSelectedAuditTarget} scope={auditScope} setScope={setAuditScope} prompt={auditPrompt} setPrompt={setAuditPrompt} runAudit={runAudit} busy={auditRunning} audits={audits} auditResult={auditResult} exportAudit={exportAudit} />}
           {view === "checks" && <ChecksView workflows={workflows} audits={audits} setView={setView} />}
           {view === "projects" && <ProjectsView projects={projects} projectId={projectId} setProjectId={setProjectId} projectForm={projectForm} setProjectForm={setProjectForm} createProject={createProject} />}
-          {view === "files" && <FilesView artifacts={artifacts} selectedFile={selectedFile} content={fileContent} loadArtifact={loadArtifact} setContent={setFileContent} />}
+          {view === "files" && <FilesView artifacts={artifacts} selectedFile={selectedFile} content={fileContent} loadArtifact={loadArtifact} setContent={setFileContent} saveFile={async () => {
+        if (!selectedFile) return;
+        try {
+          await api("/api/files", { method: "POST", body: JSON.stringify({ projectId: selectedFile.projectId, taskId: selectedFile.taskId, filename: selectedFile.filename, language: selectedFile.language, kind: selectedFile.kind, content: fileContent }) });
+          setToast("Создана новая версия файла");
+          await refresh(true);
+        } catch (err) { setToast(err instanceof Error ? err.message : "Не удалось сохранить файл"); }
+      }} />}
           {view === "code" && <CodeView fileContent={fileContent} setFileContent={setFileContent} selectedFile={selectedFile} sandboxCode={sandboxCode} setSandboxCode={setSandboxCode} sandboxDecision={sandboxDecision} sandboxBusy={sandboxBusy} sandboxResult={sandboxResult} runSandbox={runSandbox} artifacts={artifacts} loadArtifact={loadArtifact} />}
           {view === "history" && <HistoryView messages={messages} workflows={workflows} audits={audits} />}
           {view === "costs" && <CostsView metrics={metrics} />}
@@ -696,11 +706,11 @@ function ProjectsView({ projects, projectId, setProjectId, projectForm, setProje
   </>;
 }
 
-function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent }: any) {
+function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent, saveFile }: any) {
   return <>
     <SectionTitle eyebrow="ARTIFACT STORAGE" title="Файлы" description="Кодовые артефакты, отчёты и сохранённые версии." right={<span className="count-badge">{artifacts.length} files</span>} />
     <div className="files-layout"><section className="panel files-list"><div className="panel-heading"><h2>Project artifacts</h2><Search size={15} /></div>{artifacts.length === 0 ? <EmptyState title="Нет файлов" text="Кодовые блоки и отчёты будут сохранены после работы агента." /> : artifacts.map((artifact: Artifact) => <button key={artifact.id} className={`file-row ${selectedFile?.id === artifact.id ? "selected" : ""}`} onClick={() => loadArtifact(artifact.id)}><FileCode2 size={16} /><span><strong>{artifact.filename}</strong><small>{artifact.language} · v{artifact.version} · {dateTime(artifact.createdAt)}</small></span><ChevronRight size={14} /></button>)}</section>
-      <section className="panel file-preview"><div className="panel-heading"><div><div className="eyebrow">FILE PREVIEW</div><h2>{selectedFile?.filename || "Выберите файл"}</h2></div>{selectedFile && <button className="icon-button" onClick={() => exportFile(selectedFile.filename, content)} title="Скачать"><Download size={15} /></button>}</div>{selectedFile ? <><div className="code-meta"><span>{selectedFile.language}</span><span>VERSION {selectedFile.version}</span><span>{content.length.toLocaleString()} CHARS</span></div><textarea className="file-code-editor" value={content} onChange={e => setContent(e.target.value)} spellCheck={false} /></> : <EmptyState title="Файл не выбран" text="Выберите артефакт из списка слева." />}</section>
+      <section className="panel file-preview"><div className="panel-heading"><div><div className="eyebrow">FILE PREVIEW</div><h2>{selectedFile?.filename || "Выберите файл"}</h2></div>{selectedFile && <div className="file-actions"><button className="icon-button" onClick={() => exportFile(selectedFile.filename, content)} title="Скачать"><Download size={15} /></button><button className="button button-primary" onClick={saveFile}>Сохранить версию</button></div>}</div>{selectedFile ? <><div className="code-meta"><span>{selectedFile.language}</span><span>VERSION {selectedFile.version}</span><span>{content.length.toLocaleString()} CHARS</span></div><textarea className="file-code-editor" value={content} onChange={e => setContent(e.target.value)} spellCheck={false} /></> : <EmptyState title="Файл не выбран" text="Выберите артефакт из списка слева." />}</section>
     </div>
   </>;
 }
@@ -709,7 +719,7 @@ function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sand
   return <>
     <SectionTitle eyebrow="CODE WORKSPACE / SANDBOX" title="Code Workspace" description="Просмотр сохранённых артефактов и изолированное выполнение JavaScript." />
     <div className="code-workspace-grid"><section className="panel code-browser"><div className="panel-heading"><div><div className="eyebrow">ARTIFACT TREE</div><h2>Файлы проекта</h2></div><GitBranch size={16} /></div>{artifacts.length === 0 ? <EmptyState title="Нет артефактов" text="Запустите workflow для создания файлов." /> : artifacts.map((file: Artifact) => <button className="file-row" key={file.id} onClick={() => loadArtifact(file.id)}><FileCode2 size={15} /><span><strong>{file.filename}</strong><small>{file.language} · v{file.version}</small></span></button>)}</section>
-      <section className="panel code-editor-panel"><div className="panel-heading"><div><div className="eyebrow">EDITOR</div><h2>{selectedFile?.filename || "Scratchpad"}</h2></div><span className="editor-language">{selectedFile?.language || "javascript"}</span></div><textarea className="sandbox-editor" value={sandboxCode} onChange={e => setSandboxCode(e.target.value)} spellCheck={false} /><div className="sandbox-controls"><span><ShieldCheck size={14} /> Docker isolation required</span><button className="button button-primary" onClick={() => runSandbox("allow")} disabled={sandboxBusy}><Play size={14} /> Запустить JS</button></div>{sandboxBusy && <ThoughtLine working label="Sandbox запускается" showTimer />}{sandboxResult && <pre className="sandbox-output">{sandboxResult}</pre>}</section>
+      <section className="panel code-editor-panel"><div className="panel-heading"><div><div className="eyebrow">EDITOR</div><h2>{selectedFile?.filename || "Scratchpad"}</h2></div><span className="editor-language">{selectedFile?.language || "javascript"}</span></div><textarea className="sandbox-editor" value={sandboxCode} onChange={e => setSandboxCode(e.target.value)} spellCheck={false} /><div className="sandbox-controls"><span><ShieldCheck size={14} /> Docker isolation required</span><span>Разрешение запрашивается ниже</span></div>{sandboxBusy && <ThoughtLine working label="Sandbox запускается" showTimer />}{sandboxResult && <pre className="sandbox-output">{sandboxResult}</pre>}</section>
     </div>
     <section className="panel sandbox-policy"><div className="eyebrow">EXECUTION POLICY</div><p>Код не запускается внутри Next.js процесса. Для выполнения должны быть включены Docker, SANDBOX_ENABLED=true и собран образ sandbox. Контейнер работает без сети, без host mounts, с read-only rootfs и ограничением памяти/CPU/времени.</p><AgentGate title="Разрешить выполнить код?" description="Будет запущен JavaScript в изолированном Docker-контейнере. Без разрешения запрос не отправляется." decision={sandboxDecision} onDecision={(decision: "allow" | "deny") => { void runSandbox(decision); }} defaultScope="once" showScope={false} reversible /></section>
   </>;
