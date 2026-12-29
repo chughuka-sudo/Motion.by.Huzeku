@@ -100,11 +100,18 @@ function modelRates(provider: Provider, modelId: string) {
 async function enforceBudget(input: CompletionInput, provider: Provider, messages: ChatTurn[]) {
   const settings = await prisma.appSettings.findUnique({ where: { userId: input.userId } });
   if (!settings?.hardStopBudget) return;
+  const now = new Date();
   const limits = [
-    { name: "task", limit: settings.maxTaskUsd, where: input.taskId ? { taskId: input.taskId } : null },
-    { name: "day", limit: settings.maxDayUsd, where: { startedAt: { gte: new Date(new Date().toISOString().slice(0, 10)) } } },
-    { name: "month", limit: settings.maxMonthUsd, where: { startedAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } } }
-  ].filter(item => typeof item.limit === "number" && item.limit > 0);
+    ...(input.taskId && settings.maxTaskUsd != null && settings.maxTaskUsd > 0
+      ? [{ name: "task", limit: settings.maxTaskUsd, where: { taskId: input.taskId } }]
+      : []),
+    ...(settings.maxDayUsd != null && settings.maxDayUsd > 0
+      ? [{ name: "day", limit: settings.maxDayUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())) } } }]
+      : []),
+    ...(settings.maxMonthUsd != null && settings.maxMonthUsd > 0
+      ? [{ name: "month", limit: settings.maxMonthUsd, where: { startedAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) } } }
+      : [])
+  ];
 
   if (!limits.length) return;
   const rates = modelRates(provider, input.modelId);
