@@ -113,7 +113,7 @@ Caddy obtains and renews TLS certificates automatically. The Studio container it
 Create an online-consistent SQLite backup:
 
 ```bash
-./backup.sh
+sh backup.sh
 ```
 
 Backups are written to deploy/oracle/backups/ and are excluded from Git. Copy them off the VM to another private storage location. Securely back up .env separately: encrypted provider credentials in SQLite cannot be decrypted without the original API_KEY_ENCRYPTION_KEY.
