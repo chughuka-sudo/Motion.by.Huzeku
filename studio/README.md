@@ -12,9 +12,9 @@ A full-stack multi-agent workspace added alongside the original animation librar
 - **Sandbox:** optional isolated Docker execution with no network, read-only root, memory/CPU/PID caps and a hard timeout. It is disabled by default.
 - **Motion assets:** copied into `src/components/motion/` from this repository's React Bits Thought Line / Agent Gate and Magic UI Animated List components; the originals remain in `library/`.
 
-## Oracle Cloud deployment
+## Amvera deployment
 
-For a single-owner deployment on one OCI Ubuntu VM, use the Docker Compose guide in [deploy/oracle](../deploy/oracle/README.md). It includes an ARM64 image build, persistent SQLite volume, private SSH-tunnel access, optional Caddy HTTPS, health checks and SQLite backup/restore. The application binds to VM loopback by default; do not expose port 3000 publicly. The Docker-based code sandbox remains disabled until a separate isolated Docker daemon is configured.
+For a personal single-owner deployment, use the repository-root Dockerfile and [Amvera deployment guide](../deploy/amvera/README.md). Amvera does not support Docker Compose; this project is deployed as one Docker container. The configuration mounts its persistent Data storage at `/data`, stores SQLite at `/data/studio.db`, and exposes container port 3000 through `amvera.yaml`. Add runtime secrets in the Amvera application settings, keep one application replica, and leave Sandbox disabled. Do not store runtime data under `/app`, because that directory is replaced during deployment.
 
 ## Start locally
 
