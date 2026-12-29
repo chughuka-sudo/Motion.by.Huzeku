@@ -216,3 +216,25 @@ CI на коммите `ae71425` был запущен, но на момент �
 Изменённые файлы: `studio/src/lib/workflow.ts`, `studio/src/lib/optional-audit.ts`, `studio/src/lib/workflow.test.ts`, `studio/src/components/studio.tsx`, `studio/README.md`. `studio/src/lib/audit.ts` не менялся.
 
 **Следующий короткий этап:** добавить единый deadline с abort signal на provider fetch и события `step_started / step_completed / step_failed` с duration/provider/model/error code. Основные файлы: `studio/src/lib/workflow.ts`, `studio/src/lib/agents.ts`, `studio/src/lib/providers.ts`; тесты расширить в `studio/src/lib/workflow.test.ts`. Durable worker/queue и budget reservation ledger остаются отдельными архитектурными задачами; не считать их реализованными.
+
+### 2026-12-29 — P1 short-term protection for synchronous workflows
+
+**Implemented on branch up to** `379238a5d0aab01ddfbcbfdc4a9b805cce350330`: 
+- A shared 240-second workflow deadline, leaving a 60-second finalization margin against the existing 300-second route limit.
+- `AbortSignal` is forwarded from `executeWorkflow` through agent and Groq audit calls into provider fetch requests; a deadline abort does not mark the API key as invalid/error.
+- Provider retry/fallback is not attempted after abort/timeout; the fallback eligibility check now uses the actual eligible candidate list.
+- Workflow logs persist `step_started / step_completed / step_failed` events with timestamps, duration, provider/model metadata when available, and a safe error code.
+- Errors are mapped to safe codes instead of persisting raw provider response text.
+- `GET /api/workflows` recovers `RUNNING` rows older than the four-minute deadline plus 30 seconds to `BLOCKED`, marks their task blocked and records a recovery event/notification. Recovery is triggered on the next workflow-list request, not by a background scheduler.
+
+Changed files: `studio/src/lib/workflow-controls.ts`, `studio/src/lib/providers.ts`, `studio/src/lib/agents.ts`, `studio/src/lib/audit.ts`, `studio/src/lib/workflow.ts`, `studio/src/lib/workflow.test.ts`, `studio/src/app/api/workflows/route.ts`, `studio/README.md`.
+
+Tests added at this stage cover deadline expiration and safe error mapping. Combined current unit coverage is ten assertions across cost, optional audit and workflow control logic; provider HTTP integration tests are still not present.
+
+**CI status:** the implementation commit `bbb14afe9473a8c253d010ca9da8ae44a8ee8563` passed both push run #65 and PR run #66:
+- https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52449217981
+- https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52449226351
+
+The final provider-status mapping/test correction (`8e1b88580bd08b70087b0c534fbcbb371bc5811c`) and stale-run recovery route (`379238a5d0aab01ddfbcbfdc4a9b805cce350330`) have their own latest CI runs still in progress/queued at the time of this note; recheck before marking P1 verified.
+
+**Remaining P1:** synchronous HTTP execution remains. Request-triggered stale-run recovery is not a durable worker/queue and does not provide cross-instance execution guarantees. Atomic budget reservations are also not implemented. A durable queue requires a confirmed hosting model and a deliberate SQLite-to-PostgreSQL or single-node job-storage design; do not imply that it is complete.
