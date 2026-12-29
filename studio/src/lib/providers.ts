@@ -6,6 +6,13 @@ import { calculateTokenCost } from "@/lib/costs";
 type Provider = "IISHKO" | "GROQ";
 type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
 type Candidate = { key: string; slot: number | null; recordId?: string; models?: string[] };
+type ProviderJson = Record<string, unknown>;
+
+function asRecord(value: unknown): ProviderJson {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as ProviderJson
+    : {};
+}
 type CompletionInput = {
   userId: string;
   agentKey: string;
@@ -231,13 +238,24 @@ async function requestCompletion(provider: Provider, key: string, modelId: strin
       cache: "no-store"
     });
     const raw = await response.text();
-    let data: Record<string, any> = {};
-    try { data = raw ? JSON.parse(raw) : {}; } catch { data = { error: { message: raw.slice(0, 300) } }; }
+    let data: ProviderJson = {};
+    try { data = asRecord(raw ? JSON.parse(raw) as unknown : {}); }
+    catch { data = { error: { message: raw.slice(0, 300) } }; }
     if (!response.ok) {
-      const message = data?.error?.message || data?.message || `Provider returned HTTP ${response.status}`;
-      throw new ProviderHttpError(response.status, String(message).slice(0, 400), data?.error?.code);
+      const providerError = asRecord(data.error);
+      const message = typeof providerError.message === "string"
+        ? providerError.message
+        : typeof data.message === "string" ? data.message : `Provider returned HTTP ${response.status}`;
+      const providerCode = providerError.code;
+      throw new ProviderHttpError(
+        response.status,
+        message.slice(0, 400),
+        typeof providerCode === "string" || typeof providerCode === "number" ? String(providerCode) : undefined
+      );
     }
-    const answer = data?.choices?.[0]?.message?.content;
+    const choices = Array.isArray(data.choices) ? data.choices : [];
+    const firstChoice = asRecord(choices[0]);
+    const answer = asRecord(firstChoice.message).content;
     if (typeof answer !== "string" || !answer.trim()) {
       throw new ProviderHttpError(502, "Provider returned an empty or unsupported response");
     }
@@ -271,7 +289,7 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
     const candidate = eligibleCandidates[index];
     const startedAt = new Date();
-    let result: { data: Record<string, any>; content: string } | null = null;
+    let result: { data: ProviderJson; content: string } | null = null;
     try {
       try {
         result = await requestCompletion(provider, candidate.key, modelId, messages, input);
@@ -294,14 +312,18 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
       }
 
       const endedAt = new Date();
-      const usage = result.data.usage || {};
-      const reported = Number.isFinite(usage.prompt_tokens) && Number.isFinite(usage.completion_tokens);
-      const inputTokens = reported ? Number(usage.prompt_tokens) : estimateTokens(messages);
+      const usage = asRecord(result.data.usage);
+      const promptTokens = usage.prompt_tokens;
+      const completionTokens = usage.completion_tokens;
+      const reported = typeof promptTokens === "number" && Number.isFinite(promptTokens)
+        && typeof completionTokens === "number" && Number.isFinite(completionTokens);
+      const inputTokens = reported ? promptTokens : estimateTokens(messages);
       const outputTokens = reported
-        ? Number(usage.completion_tokens)
+        ? completionTokens
         : Math.max(1, Math.ceil(result.content.length / 4));
-      const totalTokens = Number.isFinite(usage.total_tokens)
-        ? Number(usage.total_tokens)
+      const totalReported = usage.total_tokens;
+      const totalTokens = typeof totalReported === "number" && Number.isFinite(totalReported)
+        ? totalReported
         : inputTokens + outputTokens;
       const cost = calculateTokenCost(inputTokens, outputTokens, rates.input, rates.output);
       const costInputUsd = cost.inputCostUsd;
@@ -383,10 +405,14 @@ export async function checkProviderConnection(userId: string, providerInput: str
     cache: "no-store"
   });
   const raw = await response.text();
-  let data: any;
-  try { data = JSON.parse(raw); } catch { throw new Error(`Model-list check returned non-JSON HTTP ${response.status}`); }
+  let data: ProviderJson;
+  try { data = asRecord(JSON.parse(raw) as unknown); }
+  catch { throw new Error(`Model-list check returned non-JSON HTTP ${response.status}`); }
   if (!response.ok) {
-    const message = data?.error?.message || data?.message || `HTTP ${response.status}`;
+    const providerError = asRecord(data.error);
+    const message = typeof providerError.message === "string"
+      ? providerError.message
+      : typeof data.message === "string" ? data.message : `HTTP ${response.status}`;
     await updateKeyState(candidate, {
       status: response.status === 401 ? "invalid" : response.status === 403 ? "restricted" : "error",
       lastError: `HTTP ${response.status}: ${String(message).slice(0, 300)}`,
@@ -394,7 +420,11 @@ export async function checkProviderConnection(userId: string, providerInput: str
     });
     throw new Error(`Provider check failed: HTTP ${response.status} — ${String(message).slice(0, 250)}`);
   }
-  const models = Array.isArray(data?.data) ? data.data.map((item: any) => String(item.id || "")).filter(Boolean) : [];
+  const modelItems = Array.isArray(data.data) ? data.data : [];
+  const models = modelItems.flatMap(item => {
+    const id = asRecord(item).id;
+    return typeof id === "string" && id.length > 0 ? [id] : [];
+  });
   await updateKeyState(candidate, {
     status: "connected",
     lastError: null,
