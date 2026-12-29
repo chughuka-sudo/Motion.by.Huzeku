@@ -11,6 +11,7 @@ on:
       - "ai-studio/**"
     paths:
       - "studio/**"
+      - "deploy/oracle/**"
 
 jobs:
   verify:
