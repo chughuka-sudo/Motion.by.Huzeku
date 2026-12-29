@@ -378,6 +378,12 @@ Next verification:
 
 The user cancelled Oracle Cloud and selected Amvera. Treat Amvera as the active deployment target; Oracle is superseded and must not be presented as the recommended path.
 
+Amvera official documentation links:
+- Docker: https://docs.amvera.ru/applications/configuration/docker.html
+- Data storage: https://docs.amvera.ru/applications/storage.html
+- Runtime variables/secrets: https://docs.amvera.ru/applications/configuration/variables.html
+- Next.js + SQLite example: https://docs.amvera.ru/general/examples/demos/nodejs-nextjs.html
+
 Verified platform constraints from current Amvera documentation:
 - Dockerfile builds are supported, but Docker Compose is explicitly not supported. Deploy one classic Docker container.
 - The source repository is the Docker build context. A custom Dockerfile path is relative to the source root.
