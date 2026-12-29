@@ -287,9 +287,9 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   const rates = modelRates(provider, modelId);
   const reservationId = await reserveBudgetForCompletion(input, provider, messages);
+  let usageRecorded = false;
   try {
     let lastError: unknown;
-    let usageRecorded = false;
     for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
       const candidate = eligibleCandidates[index];
       const startedAt = new Date();
