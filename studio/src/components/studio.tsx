@@ -9,7 +9,8 @@ import {
   LayoutDashboard, ListChecks, LogOut, Menu, MessageSquare,
   PanelLeftClose, Play, Plus, RefreshCw, Search, Send, Settings,
   Shield, ShieldAlert, ShieldCheck, Users, Workflow, X,
-  Clock3, BotMessageSquare, Download, } from "lucide-react";
+  Clock3, BotMessageSquare, Download
+} from "lucide-react";
 import ThoughtLine from "@/components/motion/ThoughtLine";
 import AgentGate from "@/components/motion/AgentGate";
 import "@/components/motion/ThoughtLine.css";
@@ -246,7 +247,7 @@ export default function StudioApp() {
   const [selectedFile, setSelectedFile] = useState<ArtifactDetail | null>(null);
   const [fileContent, setFileContent] = useState("");
   const [sandboxCode, setSandboxCode] = useState("console.log('Hello from isolated sandbox');");
-  const [sandboxDecision, setSandboxDecision] = useState<"allow" | "deny" | null>(null);
+  const [, setSandboxDecision] = useState<"allow" | "deny" | null>(null);
   const [sandboxResult, setSandboxResult] = useState("");
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [keyInputs, setKeyInputs] = useState<Record<string, string>>({});
