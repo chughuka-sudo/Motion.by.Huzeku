@@ -290,103 +290,103 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   try {
     let lastError: unknown;
     for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
-    const candidate = eligibleCandidates[index];
-    const startedAt = new Date();
-    let result: { data: ProviderJson; content: string } | null = null;
-    try {
+      const candidate = eligibleCandidates[index];
+      const startedAt = new Date();
+      let result: { data: ProviderJson; content: string } | null = null;
       try {
-        result = await requestCompletion(provider, candidate.key, modelId, messages, input);
-      } catch (error) {
-        if (input.signal?.aborted || (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name))) {
-          throw error;
-        }
-        if (error instanceof ProviderHttpError && [401, 403, 402, 429].includes(error.status) && index + 1 < Math.min(eligibleCandidates.length, 2)) {
-          await updateKeyState(candidate, {
-            status: error.status === 401 ? "invalid" : error.status === 403 ? "restricted" : "limited",
-            lastError: `HTTP ${error.status}: ${error.message}`,
-            lastCheckedAt: new Date()
-          });
-          lastError = error;
-          continue;
-        }
-        if (error instanceof ProviderHttpError && [502, 503, 504].includes(error.status)) {
-          await new Promise(resolve => setTimeout(resolve, 350));
-          if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
+        try {
           result = await requestCompletion(provider, candidate.key, modelId, messages, input);
-        } else {
-          throw error;
+        } catch (error) {
+          if (input.signal?.aborted || (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name))) {
+            throw error;
+          }
+          if (error instanceof ProviderHttpError && [401, 403, 402, 429].includes(error.status) && index + 1 < Math.min(eligibleCandidates.length, 2)) {
+            await updateKeyState(candidate, {
+              status: error.status === 401 ? "invalid" : error.status === 403 ? "restricted" : "limited",
+              lastError: `HTTP ${error.status}: ${error.message}`,
+              lastCheckedAt: new Date()
+            });
+            lastError = error;
+            continue;
+          }
+          if (error instanceof ProviderHttpError && [502, 503, 504].includes(error.status)) {
+            await new Promise(resolve => setTimeout(resolve, 350));
+            if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
+            result = await requestCompletion(provider, candidate.key, modelId, messages, input);
+          } else {
+            throw error;
+          }
         }
-      }
-
-      const endedAt = new Date();
-      const usage = asRecord(result.data.usage);
-      const promptTokens = usage.prompt_tokens;
-      const completionTokens = usage.completion_tokens;
-      const reported = typeof promptTokens === "number" && Number.isFinite(promptTokens)
-        && typeof completionTokens === "number" && Number.isFinite(completionTokens);
-      const inputTokens = reported ? promptTokens : estimateTokens(messages);
-      const outputTokens = reported
-        ? completionTokens
-        : Math.max(1, Math.ceil(result.content.length / 4));
-      const totalReported = usage.total_tokens;
-      const totalTokens = typeof totalReported === "number" && Number.isFinite(totalReported)
-        ? totalReported
-        : inputTokens + outputTokens;
-      const cost = calculateTokenCost(inputTokens, outputTokens, rates.input, rates.output);
-      const costInputUsd = cost.inputCostUsd;
-      const costOutputUsd = cost.outputCostUsd;
-      const costTotalUsd = cost.totalCostUsd;
-      const costStatus = costTotalUsd === null
-        ? "unknown"
-        : reported
-          ? "reference_rate"
-          : "estimated_tokens_reference_rate";
-      await createUsageEvent(input, provider, candidate, {
-        startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
-        status: "success", modelId, inputTokens, outputTokens,
-        usageKind: reported ? "provider" : "estimated",
-        costInputUsd, costOutputUsd, costTotalUsd, costStatus
-      });
-      await updateKeyState(candidate, { status: "connected", lastError: null, lastUsedAt: endedAt });
-      return {
-        content: result.content,
-        provider,
-        modelId,
-        keySlot: candidate.slot,
-        inputTokens,
-        outputTokens,
-        totalTokens,
-        tokenQuality: reported ? "reported" : "estimated",
-        costInputUsd,
-        costOutputUsd,
-        costTotalUsd,
-        costStatus,
-        startedAt: startedAt.toISOString(),
-        endedAt: endedAt.toISOString(),
-        durationMs: endedAt.getTime() - startedAt.getTime()
-      };
-    } catch (error) {
-      const endedAt = new Date();
-      const message = error instanceof Error ? error.message : "Provider request failed";
-      const workflowAborted = Boolean(input.signal?.aborted);
-      const timedOut = error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name);
-      const code = workflowAborted
-        ? "WORKFLOW_DEADLINE_EXCEEDED"
-        : timedOut ? "TIMEOUT" : error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
-      await createUsageEvent(input, provider, candidate, {
-        startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
-        status: "failed", modelId, errorCode: code, costStatus: "unknown"
-      }).catch(() => undefined);
-      if (!workflowAborted) {
-        await updateKeyState(candidate, {
-          status: "error",
-          lastError: `[${code}] ${message.slice(0, 300)}`,
-          lastCheckedAt: endedAt
+  
+        const endedAt = new Date();
+        const usage = asRecord(result.data.usage);
+        const promptTokens = usage.prompt_tokens;
+        const completionTokens = usage.completion_tokens;
+        const reported = typeof promptTokens === "number" && Number.isFinite(promptTokens)
+          && typeof completionTokens === "number" && Number.isFinite(completionTokens);
+        const inputTokens = reported ? promptTokens : estimateTokens(messages);
+        const outputTokens = reported
+          ? completionTokens
+          : Math.max(1, Math.ceil(result.content.length / 4));
+        const totalReported = usage.total_tokens;
+        const totalTokens = typeof totalReported === "number" && Number.isFinite(totalReported)
+          ? totalReported
+          : inputTokens + outputTokens;
+        const cost = calculateTokenCost(inputTokens, outputTokens, rates.input, rates.output);
+        const costInputUsd = cost.inputCostUsd;
+        const costOutputUsd = cost.outputCostUsd;
+        const costTotalUsd = cost.totalCostUsd;
+        const costStatus = costTotalUsd === null
+          ? "unknown"
+          : reported
+            ? "reference_rate"
+            : "estimated_tokens_reference_rate";
+        await createUsageEvent(input, provider, candidate, {
+          startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
+          status: "success", modelId, inputTokens, outputTokens,
+          usageKind: reported ? "provider" : "estimated",
+          costInputUsd, costOutputUsd, costTotalUsd, costStatus
         });
+        await updateKeyState(candidate, { status: "connected", lastError: null, lastUsedAt: endedAt });
+        return {
+          content: result.content,
+          provider,
+          modelId,
+          keySlot: candidate.slot,
+          inputTokens,
+          outputTokens,
+          totalTokens,
+          tokenQuality: reported ? "reported" : "estimated",
+          costInputUsd,
+          costOutputUsd,
+          costTotalUsd,
+          costStatus,
+          startedAt: startedAt.toISOString(),
+          endedAt: endedAt.toISOString(),
+          durationMs: endedAt.getTime() - startedAt.getTime()
+        };
+      } catch (error) {
+        const endedAt = new Date();
+        const message = error instanceof Error ? error.message : "Provider request failed";
+        const workflowAborted = Boolean(input.signal?.aborted);
+        const timedOut = error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name);
+        const code = workflowAborted
+          ? "WORKFLOW_DEADLINE_EXCEEDED"
+          : timedOut ? "TIMEOUT" : error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
+        await createUsageEvent(input, provider, candidate, {
+          startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
+          status: "failed", modelId, errorCode: code, costStatus: "unknown"
+        }).catch(() => undefined);
+        if (!workflowAborted) {
+          await updateKeyState(candidate, {
+            status: "error",
+            lastError: `[${code}] ${message.slice(0, 300)}`,
+            lastCheckedAt: endedAt
+          });
+        }
+        lastError = workflowAborted ? new Error("WORKFLOW_DEADLINE_EXCEEDED") : error;
+        break;
       }
-      lastError = workflowAborted ? new Error("WORKFLOW_DEADLINE_EXCEEDED") : error;
-      break;
-    }
     }
     throw lastError instanceof Error ? lastError : new Error("Provider request failed");
   } finally {
