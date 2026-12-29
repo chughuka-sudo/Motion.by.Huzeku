@@ -16,6 +16,7 @@ export async function runGroqAudit(input: {
   taskId?: string | null;
   target: string;
   scope: string;
+  focus?: string;
 }) {
   const where = {
     userId: input.userId,
@@ -26,7 +27,7 @@ export async function runGroqAudit(input: {
     prisma.chatMessage.findMany({ where, orderBy: { createdAt: "desc" }, take: 36 }),
     prisma.task.findMany({ where: { userId: input.userId, ...(input.projectId ? { projectId: input.projectId } : {}) }, orderBy: { updatedAt: "desc" }, take: 10 }),
     prisma.workflowRun.findMany({ where: { userId: input.userId, ...(input.projectId ? { projectId: input.projectId } : {}) }, orderBy: { createdAt: "desc" }, take: 5 }),
-    prisma.artifact.findMany({ where, select: { filename: true, language: true, version: true, kind: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 20 }),
+    prisma.artifact.findMany({ where, select: { filename: true, language: true, version: true, kind: true, content: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 20 }),
     prisma.agentConfig.findMany({ where: { userId: input.userId }, select: { agentKey: true, displayName: true, role: true, provider: true, modelId: true, enabled: true } })
   ]);
   const orderedMessages = messages.reverse().map(message => ({
@@ -42,7 +43,7 @@ export async function runGroqAudit(input: {
     messages: orderedMessages,
     tasks: tasks.map(task => ({ title: task.title, description: task.description, status: task.status, priority: task.priority })),
     workflows: workflows.map(run => ({ status: run.status, currentStep: run.currentStep, iterations: run.iterations, log: run.logJson.slice(-9000) })),
-    artifacts,
+    artifacts: artifacts.map(artifact => ({ ...artifact, content: artifact.content.slice(0, 5000) })),
     agents: configs
   }, null, 2).slice(0, 42_000);
 
@@ -52,7 +53,7 @@ export async function runGroqAudit(input: {
     agentKey: "groq",
     projectId: input.projectId,
     taskId: input.taskId,
-    prompt: `Ты начинаешь независимый аудит. Цель проверки: ${input.target}. Область: ${input.scope}.
+    prompt: `Ты начинаешь независимый аудит. Цель проверки: ${input.target}. Область: ${input.scope}. Дополнительный фокус пользователя: ${input.focus || "Не задан"}.
 Проанализируй переданные доказательства и верни только JSON вида {"questions":[{"agent":"designer|coder|tester|supervisor","question":"один конкретный вопрос"}]}.
 Задай до 4 вопросов, которые помогут проверить неясные решения или слабые места. Не задавай общий вопрос "есть ли ошибки". Если дополнительный диалог не нужен, верни пустой questions.
 ДАННЫЕ:
@@ -90,7 +91,7 @@ ${context.slice(-13_000)}`
     agentKey: "groq",
     projectId: input.projectId,
     taskId: input.taskId,
-    prompt: `Заверши независимый аудит цели "${input.target}".
+    prompt: `Заверши независимый аудит цели "${input.target}". Пользовательский фокус: ${input.focus || "Не задан"}.
 Не повторяй выводы надзирателя без проверки. Сопоставь исходные данные, замечания и ответы агентов. Верни JSON:
 {"status":"COMPLETED","grade":0-100,"summary":"...","agreesWith":["..."],"disagreesWith":["..."],"issues":[{"priority":"CRITICAL|HIGH|MEDIUM|LOW","agent":"...","problem":"...","evidence":"...","fix":"..."}],"unverified":["..."],"nextActions":["..."]}.
 Если данных недостаточно, укажи это в unverified и не делай неподтверждённых утверждений.
