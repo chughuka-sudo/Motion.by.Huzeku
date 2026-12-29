@@ -253,3 +253,54 @@ Changed files: `studio/prisma/schema.prisma`, `studio/src/lib/budgets.ts`, `stud
 Локальный `npm test` без `RUN_DB_INTEGRATION_TESTS=true` запускает 13 unit checks; CI запускает все 14, включая SQLite concurrency test. Это ledger предварительных лимитов по reference pricing, а не точный платёжный ledger и не distributed reservation service. При миграции на PostgreSQL/несколько инстансов транзакционную семантику и retry policy нужно перепроверить.
 
 CI для кода reservation ledger и нового database-backed concurrency test должен быть проверен на актуальном HEAD перед закрытием P1.
+
+## Актуальный статус по ревью — 2026-12-29 04:41 UTC
+
+Эта запись — актуальный снимок состояния ветки на момент проверки. Она **уточняет и заменяет более ранние статусы** в разделах выше там, где они говорят, что deadline/recovery или budget reservations ещё не реализованы.
+
+**Репозиторий / PR:** `chughuka-sudo/Motion.by.Huzeku`, [PR #1](https://github.com/chughuka-sudo/Motion.by.Huzeku/pull/1), base `main`, branch `ai-studio/initial-platform`.
+
+**Проверенный HEAD:** `e3eb296311d81be0cb1f16fbac8445e14b096fb0` — `fix: preserve provider key health when usage accounting fails`. Предыдущий кодовый HEAD `0cf077d0b545bf330fa7af3ab72417460bbcf4ed` прошёл PR CI run [#52450361515](https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52450361515): `npm install`, `prisma generate`, `prisma db push`, `npm run typecheck`, `npm test` и `npm run build` завершились успешно. Для текущего HEAD `e3eb296311d81be0cb1f16fbac8445e14b096fb0` PR CI run [#52450555315](https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52450555315) на момент проверки имел статус `in_progress`; выполнялся `npm install`, последующие шаги ещё не были завершены. Поэтому **не считать текущий HEAD проверенным CI до завершения этого запуска**. Между зелёным SHA и текущим HEAD есть один дополнительный product-code commit.
+
+### Статус задач
+
+| Приоритет | Область | Текущий статус |
+|---|---|---|
+| P0 | TypeScript / ESLint / production build | Исправлено; зелёный полный CI на `0cf077d`. Повторно подтвердить на `e3eb296`. |
+| P1 | Общий workflow deadline и provider cancellation | Реализовано: 240 секунд, общий `AbortSignal` передаётся до provider fetch для IISHKO/Groq; abort не должен запускать retry/fallback или портить health API key. |
+| P1 | Step events / диагностика | Реализовано: `step_started`, `step_completed`, `step_failed`, timestamps, duration, provider/model (если доступны) и безопасный error code сохраняются в workflow log. |
+| P1 | Stale-run recovery | Частично реализовано: `GET /api/workflows` переводит старые `RUNNING` в `BLOCKED` после deadline + 30 секунд, обновляет task, пишет событие и best-effort notification. Запускается только при запросе списка. |
+| P1 | Budget reservation ledger | Реализовано для текущей SQLite / single-node модели; требуется проверять на актуальном CI и расширять failure-path coverage. |
+| P1 | Durable worker / очередь и асинхронный POST | Не реализовано. `POST /api/workflows` по-прежнему ожидает `executeWorkflow()`; отдельного worker и гарантированной доставки заданий нет. |
+| P1 | Пользовательская отмена из UI/API | Не реализована как отдельная функция. Deadline abort — это автоматический лимит времени, а не пользовательская отмена. |
+| P2 | Необязательный Groq audit | Изолирован от основного результата: `SKIPPED / COMPLETED / FAILED`; ошибка аудита сохраняется отдельно и сама по себе не должна блокировать вердикт Supervisor. |
+| P2 | End-to-end / failure-path tests | Покрытие расширено, но provider HTTP integration и ряд recovery/accounting сценариев ещё требуют тестов. |
+
+### Детали уже внесённых P1 исправлений
+
+**Workflow:**
+- `WORKFLOW_EXECUTION_LIMIT_MS = 240_000`; endpoint сохраняет `maxDuration = 300`, оставляя окно на финализацию.
+- `AbortSignal` проходит от workflow к агентам, optional Groq audit и provider fetch. Retry/fallback не продолжается после abort.
+- Provider errors переводятся в безопасные error codes; не записывать raw provider response или пользовательский prompt в технический лог.
+- Recovery ищет только пользовательские `RUNNING` rows с `createdAt` старше deadline + 30 секунд; условный `updateMany` с проверкой статуса не даёт повторно обработать уже сменившуюся запись.
+- Это **не heartbeat-based lease и не фоновое восстановление**. Использование `createdAt` вместо heartbeat допустимо только при текущем жёстком общем deadline. При будущем расширении длительности workflow recovery нужно перевести на heartbeat/lease.
+- Конкретный исходный зависший запуск всё ещё не диагностирован: нет workflow ID и обезличенных runtime logs. Не приписывать ему конкретный шаг или провайдера без данных.
+
+**Budget reservations:**
+- Добавлена Prisma-модель `BudgetReservation` и модуль `studio/src/lib/budgets.ts`.
+- `reserveBudget()` в одной `Serializable` transaction агрегирует уже записанные расходы и активные резервы для task/day/month buckets и создаёт резервы по всем применимым scope.
+- На `P2034`, `P1008` и SQLite busy/locked предусмотрены ограниченные повторы с небольшим backoff; лимит попыток — 3.
+- Резерв включает оценочную стоимость input tokens + настроенный max output tokens по reference pricing. TTL — 1 час; просроченные записи удаляются при следующем резервировании. При обычном завершении reservation снимается после записи usage event.
+- Если provider уже вернул потенциально тарифицируемый ответ, но запись usage event не удалась, последний commit `e3eb296` не помечает ключ провайдера неисправным и оставляет reservation до TTL, чтобы не освободить лимит после возможного списания.
+- В CI добавлены `prisma db push` и `RUN_DB_INTEGRATION_TESTS=true`. DB concurrency test запускает два параллельных резерва по $0.65 при лимите $1.00 и ожидает ровно один успешный резерв.
+- Ограничения: это preflight hard-stop на базе reference pricing, не фактический платёжный ledger; TTL cleanup не является отдельным janitor; транзакционная семантика не должна автоматически считаться доказанной для PostgreSQL или нескольких application instances. При миграции/scale-out перепроверить изоляцию, retry и uniqueness semantics.
+
+### Следующие действия агента — в этом порядке
+
+1. Дождаться завершения PR CI на текущем HEAD `e3eb296311d81be0cb1f16fbac8445e14b096fb0`; исправить все реальные ошибки и записать SHA + run URL. Не считать зелёный run на предыдущем SHA достаточным.
+2. Добавить regression tests для двух важных failure paths: provider ответ получен, но запись usage event падает; reservation остаётся активным до TTL и provider key не переводится в `error`. Добавить provider HTTP tests с mock fetch (429, 5xx, timeout/abort), не используя реальные API keys.
+3. Добавить тесты идемпотентности stale-run recovery и гонки двух одновременных GET/recovery запросов; проверить поведение при частично упавшей записи task/notification.
+4. Отдельно спроектировать отмену пользователем и durable worker/queue. Перед реализацией подтвердить целевой hosting: один persistent Node instance + SQLite или несколько instances/serverless. Не имитировать очередь через fire-and-forget в Next.js route.
+5. Не начинать параллельный рефакторинг `workflow.ts`, `providers.ts`, `budgets.ts` или `workflow.test.ts`, пока агент не укажет текущие редактируемые файлы и не подтвердит, что CI/его текущий этап завершён.
+
+**Требование к следующему отчёту агента:** указать актуальный SHA, CI status и ссылки на runs; список файлов, которые он сейчас редактирует; фактический test count из CI; результаты provider/accounting/recovery tests; и отдельно подтвердить, что worker queue и user cancellation всё ещё не входят в реализованную функциональность. Не помещать секреты, API keys, cookies, prompts или личные данные в отчёт.
