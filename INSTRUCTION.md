@@ -346,3 +346,29 @@ CI для кода reservation ledger и нового database-backed concurrenc
 - Источник изначально зависшего запуска конкретно не найден: не предоставлены workflow ID и обезличенные server logs. Сейчас добавлена защита и диагностические события, но нельзя утверждать, что историческая причина доказана.
 
 **Следующий этап:** не делать новые большие изменения без отдельного подтверждённого scope. До перехода к durable queue требуется конкретный deployment target (VPS/Docker один Node, Render/Railway/Fly, Vercel или другой) и решение о SQLite→PostgreSQL. API keys, auth secret и encryption key добавлять только в secret manager выбранного хостинга; никогда не отправлять их в чат.
+
+
+## Oracle Cloud deployment — personal single-owner target (2026-12-29)
+
+Deployment target confirmed by the user: Oracle Cloud Infrastructure, personal use by one owner. The intended topology is one persistent Ubuntu VM, one Docker Compose Studio container, one persistent SQLite volume, no public app port by default. No Kubernetes, Redis, Postgres migration, distributed worker or multi-user scaling is in scope for this deployment.
+
+Added:
+- `studio/Dockerfile` based on official multi-architecture Node 22 Debian image, suitable for OCI Ampere ARM64;
+- `studio/.dockerignore`;
+- `studio/src/app/api/health/route.ts` for container readiness and SQLite health;
+- `deploy/oracle/compose.yaml`: app bound only to host loopback port 3000, persistent named SQLite volume, healthcheck, resource limits, non-root runtime, no-new-privileges and dropped capabilities;
+- optional Caddy public HTTPS profile, not enabled by default;
+- private `deploy/oracle/.env.example`, ignored real `.env`, SQLite online backup helper;
+- full setup/restore/update/network-security guide in `deploy/oracle/README.md`;
+- root and Studio README links;
+- GitHub Actions updated to build the OCI ARM64 Docker image in addition to existing TypeScript/tests/Next production build.
+
+Security decisions:
+- Do not expose TCP 3000 to the internet. Default personal access is via SSH local port-forwarding; optional public HTTPS requires a domain and explicit ingress rules for 80/443.
+- Sandbox stays disabled. Do not mount the host Docker socket into the Studio app: this grants root-equivalent access to the VM. A separate isolated Docker daemon/VM is required before enabling execution.
+- Provider credentials are entered in the Studio UI and encrypted in SQLite. The original API_KEY_ENCRYPTION_KEY must be backed up securely with the DB.
+- OCI Always Free A1 recommendation is 2 OCPUs / 12 GB RAM only if the shape is marked Always Free Eligible in the tenancy home region and capacity is available. Verify OCI billing/resource labels before provisioning. Provider API usage is charged separately.
+
+Next verification:
+- Wait for current CI on the updated HEAD to finish, including ARM64 image build.
+- If CI passes, provide the user with the VM creation values and command sequence. Do not claim the OCI VM/app has been provisioned: no OCI account or cloud provisioning access was supplied.
