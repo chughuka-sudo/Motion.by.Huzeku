@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
-import { prisma } from "@/lib/db";
+import { prisma } from "./db";
 
 export type BudgetLimit = {
   scope: "task" | "day" | "month";
