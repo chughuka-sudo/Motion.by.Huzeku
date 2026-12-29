@@ -109,4 +109,4 @@ Rate limiting uses persistent database-backed fixed windows for login, chat, wor
 - `npm run start` — schema sync, seed owner, production server.
 - `npm run typecheck` — TypeScript check.
 - `npm run create-admin` — create/update owner account using environment credentials.
-- `npm test` — Vitest. The current suite contains four unit checks for token-cost calculations (known and unknown prices, zero usage and invalid token counts); it does not yet include provider API integration tests.
+- `npm test` — Vitest. The current suite contains seven unit checks: four for token-cost calculations (known and unknown prices, zero usage and invalid token counts) and three for optional Groq audit outcomes (skipped, completed and failed). It does not yet include provider API integration tests.

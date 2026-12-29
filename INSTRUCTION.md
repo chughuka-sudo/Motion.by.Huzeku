@@ -195,3 +195,24 @@ CI на коммите `ae71425` был запущен, но на момент �
 **Хостинг:** текущая реализация и документация рассчитаны на один постоянный Node.js instance с постоянным writable disk и SQLite. Фактический целевой хостинг владельцем репозитория не подтверждён; очередь для serverless или нескольких инстансов не заявляется как реализованная.
 
 **Следующие файлы на ближайший малый этап:** `studio/src/lib/workflow.ts`, `studio/src/lib/audit.ts` и новый `studio/src/lib/workflow.test.ts`. Цель — изолировать сбой необязательного Groq audit от результата основного workflow и закрепить поведение тестом. Затем отдельно подготовить проектирование общего deadline/abort/step events и атомарного budget ledger; durable worker/queue не внедрять без согласования целевой модели хостинга и схемы.
+
+
+### 2026-12-29 — P2: необязательный Groq audit отделён от основного результата
+
+На коммите `954243632cf9a433cdc3389e1c282630c7067c71` реализовано:
+- необязательный аудит обёрнут в безопасный результат `SKIPPED / COMPLETED / FAILED`; исключение Groq больше не должно попадать в общий catch основного workflow;
+- при сбое Groq сохраняется отдельная запись аудита `FAILED` (без сырого текста ответа провайдера), событие шага добавляется в workflow log, а основной статус остаётся вердиктом Supervisor;
+- итоговый отчёт показывает отдельный статус Groq Audit, UI сообщает о неудаче аудита отдельно от результата workflow;
+- сбой создания второстепенного notification не должен менять уже сохранённый основной статус;
+- добавлены unit tests для отключённого аудита, успешного результата и исключения провайдера.
+
+Проверка на этом SHA:
+- push run #51 — success: https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52448487854
+- pull request run #52 — success: https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52448493092
+- `npm run typecheck` — passed;
+- `npm test` — 7 tests passed (2 files);
+- `npm run build` — passed.
+
+Изменённые файлы: `studio/src/lib/workflow.ts`, `studio/src/lib/optional-audit.ts`, `studio/src/lib/workflow.test.ts`, `studio/src/components/studio.tsx`, `studio/README.md`. `studio/src/lib/audit.ts` не менялся.
+
+**Следующий короткий этап:** добавить единый deadline с abort signal на provider fetch и события `step_started / step_completed / step_failed` с duration/provider/model/error code. Основные файлы: `studio/src/lib/workflow.ts`, `studio/src/lib/agents.ts`, `studio/src/lib/providers.ts`; тесты расширить в `studio/src/lib/workflow.test.ts`. Durable worker/queue и budget reservation ledger остаются отдельными архитектурными задачами; не считать их реализованными.
