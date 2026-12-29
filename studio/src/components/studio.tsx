@@ -23,7 +23,7 @@ type Agent = {
   id?: string; agentKey: AgentKey; displayName: string; role: string; provider: string;
   modelId: string; enabled: boolean; temperature: number; topP: number; maxTokens: number; systemPrompt: string;
 };
-type Project = { id: string; name: string; description: string; _count?: { tasks: number; artifacts: number; messages: number } };
+type Project = { id: string; name: string; description: string; createdAt?: string; _count?: { tasks: number; artifacts: number; messages: number } };
 type Message = {
   id: string; role: string; agentKey?: AgentKey | null; content: string; modelId?: string | null;
   provider?: string | null; status?: string; tokensIn?: number | null; tokensOut?: number | null; createdAt: string;
@@ -585,7 +585,7 @@ function ChatView({ messages, sending, busyLabel, chatText, setChatText, chatAge
               </div>
             </article>;
           })}
-          {sending && <div className="working-line"><ThoughtLine working label={busyLabel} steps={["Передача контекста", "Вызов AI-провайдера", "Сохранение результата"]} showTimer /></div>}
+          {sending && <div className="working-line"><ThoughtLine working renderLabel={(text: string) => text} elapsed={undefined as unknown as number} onSettle={() => undefined} style={{}} label={busyLabel} steps={["Передача контекста", "Вызов AI-провайдера", "Сохранение результата"]} showTimer /></div>}
         </div>
         <form className="chat-composer" onSubmit={sendChat}>
           <div className="composer-hint">ENTER TO SEND · SHIFT + ENTER FOR NEW LINE · @MENTIONS ROUTE AGENTS</div>
@@ -721,7 +721,7 @@ function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sand
     <div className="code-workspace-grid"><section className="panel code-browser"><div className="panel-heading"><div><div className="eyebrow">ARTIFACT TREE</div><h2>Файлы проекта</h2></div><GitBranch size={16} /></div>{artifacts.length === 0 ? <EmptyState title="Нет артефактов" text="Запустите workflow для создания файлов." /> : artifacts.map((file: Artifact) => <button className="file-row" key={file.id} onClick={() => loadArtifact(file.id)}><FileCode2 size={15} /><span><strong>{file.filename}</strong><small>{file.language} · v{file.version}</small></span></button>)}</section>
       <section className="panel code-editor-panel"><div className="panel-heading"><div><div className="eyebrow">EDITOR</div><h2>{selectedFile?.filename || "Scratchpad"}</h2></div><span className="editor-language">{selectedFile?.language || "javascript"}</span></div><textarea className="sandbox-editor" value={sandboxCode} onChange={e => setSandboxCode(e.target.value)} spellCheck={false} /><div className="sandbox-controls"><span><ShieldCheck size={14} /> Docker isolation required</span><span>Разрешение запрашивается ниже</span></div>{sandboxBusy && <ThoughtLine working label="Sandbox запускается" showTimer />}{sandboxResult && <pre className="sandbox-output">{sandboxResult}</pre>}</section>
     </div>
-    <section className="panel sandbox-policy"><div className="eyebrow">EXECUTION POLICY</div><p>Код не запускается внутри Next.js процесса. Для выполнения должны быть включены Docker, SANDBOX_ENABLED=true и собран образ sandbox. Контейнер работает без сети, без host mounts, с read-only rootfs и ограничением памяти/CPU/времени.</p><AgentGate title="Разрешить выполнить код?" description="Будет запущен JavaScript в изолированном Docker-контейнере. Без разрешения запрос не отправляется." decision={sandboxDecision} onDecision={(decision: "allow" | "deny") => { void runSandbox(decision); }} defaultScope="once" showScope={false} reversible /></section>
+    <section className="panel sandbox-policy"><div className="eyebrow">EXECUTION POLICY</div><p>Код не запускается внутри Next.js процесса. Для выполнения должны быть включены Docker, SANDBOX_ENABLED=true и собран образ sandbox. Контейнер работает без сети, без host mounts, с read-only rootfs и ограничением памяти/CPU/времени.</p><AgentGate title="Разрешить выполнить код?" description="Будет запущен JavaScript в изолированном Docker-контейнере. Без разрешения запрос не отправляется." onDecision={(decision: "allow" | "deny" | null) => { setSandboxDecision(decision); if (decision) void runSandbox(decision); }} defaultScope="once" showScope={false} reversible={false} /></section>
   </>;
 }
 
