@@ -84,7 +84,7 @@ Then set `SANDBOX_ENABLED=true`. The API never evaluates submitted code inside t
 
 Every completion records provider, agent, model, key slot (never the raw key), provider-reported or estimated tokens, start/end timestamps and duration. IISHKO costs use the catalog's base rates; these are marked as reference-rate costs, not a vendor invoice. When token usage is not returned, token counts are estimated from character lengths and visibly marked estimated. Groq costs remain unknown unless a verified tariff is added. Costs are never displayed as $0 when pricing is unknown.
 
-Budget thresholds are checked before provider calls and stop further paid calls when hard-stop mode is enabled. The preflight reserves the configured maximum output tokens at the catalog rate. Because provider multipliers and actual billing may differ, the local tracker is an estimate rather than a financial ledger.
+Budget thresholds are checked before provider calls and stop further paid calls when hard-stop mode is enabled. The preflight reserves estimated input tokens plus configured maximum output tokens at the catalog rate. Reservations for task/day/month limits are created in a serializable database transaction, so concurrent requests include each other's active reservations. The reservation is released after a usage event is persisted; abandoned reservations expire after one hour. Because provider multipliers and actual billing may differ, the local tracker is an estimate rather than a financial ledger.
 
 ## Current limitations
 
@@ -109,4 +109,4 @@ Rate limiting uses persistent database-backed fixed windows for login, chat, wor
 - `npm run start` — schema sync, seed owner, production server.
 - `npm run typecheck` — TypeScript check.
 - `npm run create-admin` — create/update owner account using environment credentials.
-- `npm test` — Vitest. The current suite contains ten unit checks: four for token-cost calculations (known and unknown prices, zero usage and invalid token counts), three for optional Groq audit outcomes (skipped, completed and failed), and three for workflow deadline/error handling. It does not yet include provider API integration tests.
+- `npm test` — Vitest. The default suite contains thirteen unit checks: four for token-cost calculations, three for optional Groq audit outcomes, three for workflow deadline/error handling, and three for budget-capacity arithmetic. CI also enables one SQLite-backed concurrency test that verifies two simultaneous reservations cannot exceed the same budget bucket. Provider API integration tests are not included yet.
