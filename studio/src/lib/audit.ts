@@ -14,6 +14,7 @@ export async function runGroqAudit(input: {
   userId: string;
   projectId?: string | null;
   taskId?: string | null;
+  signal?: AbortSignal;
   target: string;
   scope: string;
   focus?: string;
@@ -53,6 +54,7 @@ export async function runGroqAudit(input: {
     agentKey: "groq",
     projectId: input.projectId,
     taskId: input.taskId,
+    signal: input.signal,
     prompt: `Ты начинаешь независимый аудит. Цель проверки: ${input.target}. Область: ${input.scope}. Дополнительный фокус пользователя: ${input.focus || "Не задан"}.
 Проанализируй переданные доказательства и верни только JSON вида {"questions":[{"agent":"designer|coder|tester|supervisor","question":"один конкретный вопрос"}]}.
 Задай до 4 вопросов, которые помогут проверить неясные решения или слабые места. Не задавай общий вопрос "есть ли ошибки". Если дополнительный диалог не нужен, верни пустой questions.
@@ -77,6 +79,7 @@ ${context}`
       agentKey: item.agent,
       projectId: input.projectId,
       taskId: input.taskId,
+      signal: input.signal,
       prompt: `Независимый аудитор Groq задаёт уточняющий вопрос по текущей работе. Ответь по фактам и данным задачи. Не выдумывай выполненные проверки.
 ВОПРОС: ${item.question}
 КОНТЕКСТ:
@@ -91,6 +94,7 @@ ${context.slice(-13_000)}`
     agentKey: "groq",
     projectId: input.projectId,
     taskId: input.taskId,
+    signal: input.signal,
     prompt: `Заверши независимый аудит цели "${input.target}". Пользовательский фокус: ${input.focus || "Не задан"}.
 Не повторяй выводы надзирателя без проверки. Сопоставь исходные данные, замечания и ответы агентов. Верни JSON:
 {"status":"COMPLETED","grade":0-100,"summary":"...","agreesWith":["..."],"disagreesWith":["..."],"issues":[{"priority":"CRITICAL|HIGH|MEDIUM|LOW","agent":"...","problem":"...","evidence":"...","fix":"..."}],"unverified":["..."],"nextActions":["..."]}.
