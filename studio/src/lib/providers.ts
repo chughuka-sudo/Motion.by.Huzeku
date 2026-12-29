@@ -72,7 +72,7 @@ async function getCandidates(userId: string, provider: Provider): Promise<Candid
   } else if (settings?.providerMode === "balanced") {
     keys.sort((a, b) => a.requestCount - b.requestCount || a.slot - b.slot);
   }
-  const candidates = keys.map(key => ({
+  const candidates: Candidate[] = keys.map(key => ({
     key: decryptSecret(key.encryptedKey),
     slot: key.slot,
     recordId: key.id,
