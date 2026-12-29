@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { executeWorkflow } from "@/lib/workflow";
-import { requireUser, jsonError, checkSameOrigin } from "@/lib/security";
+import { requireUser, jsonError, checkSameOrigin, consumeRateLimit } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -33,6 +33,7 @@ export async function POST(request: Request) {
   if (!checkSameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   try {
     const user = await requireUser();
+    await consumeRateLimit(user.id, "workflows", 2, 10 * 60_000);
     const body = schema.parse(await request.json());
     const settings = await prisma.appSettings.findUnique({ where: { userId: user.id } });
     const result = await executeWorkflow({
