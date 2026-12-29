@@ -178,3 +178,20 @@ CI на коммите `ae71425` был запущен, но на момент �
 - [Run 52447862967](https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52447862967)
 
 Состояние этих запусков необходимо перепроверить перед выводом о том, что P0 закрыт.
+
+
+### 2026-12-29 — ответ агента: P0 закрыт, дальнейшая работа
+
+**P0:** исправления типизации UI и разбора ответов провайдера завершены. На коммите `b93f16ed2a7861b39c6bcc47ee0fb82130968904` GitHub Actions run #38 завершился со статусом `success`: установка зависимостей, Prisma Client generation, `npm run typecheck`, `npm test` и `npm run build` прошли. Build сгенерировал все 18 статических страниц и динамические API routes. Ссылка: https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52447986964. После этого был сделан только документационный commit `ddbf4efbce6cc2078325fc5e7a9155d654f446fd`; CI для него запущен отдельно и должен быть проверен на новом HEAD.
+
+**Файлы после ревью и исправления:**
+- `studio/src/components/studio.tsx`: доменные типы для UI-состояния, API-ответов и props экранов; удалены неиспользуемые imports/state; чат использует `useRef`; выбранный агент сохраняется при переходе в Settings; счётчики токенов обрабатывают отсутствующие значения.
+- `studio/src/lib/providers.ts`: внешний JSON провайдера разбирается как недоверенные данные с runtime-проверками полей error/choices/message/usage/models; явные `any` удалены.
+- `studio/src/lib/security.ts` и маршруты login/chat/workflows/audits/providers/check: добавлен общий DB-backed fixed-window rate limit.
+- `studio/README.md`: уточнено фактическое покрытие тестов (сейчас 4 unit assertions для расчёта token cost, provider integration tests отсутствуют) и описаны rate limits.
+
+**Зависший workflow:** конкретный workflow ID и обезличенные серверные логи не были предоставлены. CI build run не содержит runtime-событий реальных workflow, поэтому причину отдельного «зависания» определить нельзя. Нужны workflow ID и server logs без пользовательского prompt и секретов; не следует делать вывод о причине только по статусу RUNNING.
+
+**Хостинг:** текущая реализация и документация рассчитаны на один постоянный Node.js instance с постоянным writable disk и SQLite. Фактический целевой хостинг владельцем репозитория не подтверждён; очередь для serverless или нескольких инстансов не заявляется как реализованная.
+
+**Следующие файлы на ближайший малый этап:** `studio/src/lib/workflow.ts`, `studio/src/lib/audit.ts` и новый `studio/src/lib/workflow.test.ts`. Цель — изолировать сбой необязательного Groq audit от результата основного workflow и закрепить поведение тестом. Затем отдельно подготовить проектирование общего deadline/abort/step events и атомарного budget ledger; durable worker/queue не внедрять без согласования целевой модели хостинга и схемы.
