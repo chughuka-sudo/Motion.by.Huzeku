@@ -96,6 +96,10 @@ Budget thresholds are checked before provider calls and stop further paid calls 
 - QA reports can propose test plans, but automated browser/API test execution is not wired into the agent workflow.
 - Provider route entitlements, per-key group multipliers and the exact IISHKO `/models` behaviour must be confirmed with real account credentials at runtime. No external API check can be claimed before keys are configured.
 
+## Verification
+
+A GitHub Actions workflow under `.github/workflows/studio-ci.yml` installs dependencies, generates Prisma Client, runs TypeScript and unit checks, then builds the Next.js application on pushes and pull requests affecting `studio/`.
+
 ## Scripts
 
 - `npm run dev` — schema sync, seed owner, local dev server.
