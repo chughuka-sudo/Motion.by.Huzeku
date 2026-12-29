@@ -18,6 +18,12 @@ import "@/components/motion/ThoughtLine.css";
 import "@/components/motion/AgentGate.css";
 import "@/components/motion/animated-list.css";
 
+const PermissionGate = AgentGate as unknown as React.ComponentType<{
+  title?: string; description?: string; decision?: "allow" | "deny" | null;
+  defaultScope?: "once" | "session"; showScope?: boolean; reversible?: boolean;
+  onDecision?: (decision: "allow" | "deny" | null, scope?: "once" | "session") => void;
+}>;
+
 type AgentKey = "designer" | "coder" | "tester" | "supervisor" | "groq";
 type Agent = {
   id?: string; agentKey: AgentKey; displayName: string; role: string; provider: string;
@@ -493,7 +499,7 @@ export default function StudioApp() {
           await refresh(true);
         } catch (err) { setToast(err instanceof Error ? err.message : "Не удалось сохранить файл"); }
       }} />}
-          {view === "code" && <CodeView fileContent={fileContent} setFileContent={setFileContent} selectedFile={selectedFile} sandboxCode={sandboxCode} setSandboxCode={setSandboxCode} sandboxDecision={sandboxDecision} sandboxBusy={sandboxBusy} sandboxResult={sandboxResult} runSandbox={runSandbox} artifacts={artifacts} loadArtifact={loadArtifact} />}
+          {view === "code" && <CodeView fileContent={fileContent} setFileContent={setFileContent} selectedFile={selectedFile} sandboxCode={sandboxCode} setSandboxCode={setSandboxCode} sandboxDecision={sandboxDecision} setSandboxDecision={setSandboxDecision} sandboxBusy={sandboxBusy} sandboxResult={sandboxResult} runSandbox={runSandbox} artifacts={artifacts} loadArtifact={loadArtifact} />}
           {view === "history" && <HistoryView messages={messages} workflows={workflows} audits={audits} />}
           {view === "costs" && <CostsView metrics={metrics} />}
           {view === "settings" && <SettingsView settings={settings} setSettings={setSettings} keyInputs={keyInputs} setKeyInputs={setKeyInputs} groqKeyInput={groqKeyInput} setGroqKeyInput={setGroqKeyInput} save={saveSettings} saving={savingSettings} checkProvider={checkProvider} filteredModels={filteredModels} modelSearch={modelSearch} setModelSearch={setModelSearch} />}
@@ -671,7 +677,7 @@ function AuditView({ target, setTarget, scope, setScope, prompt, setPrompt, runA
         <label>Дополнительный фокус<textarea rows={3} value={prompt} onChange={e => setPrompt(e.target.value)} /></label>
         <div className="audit-capabilities"><span><Check size={13} /> Контекст сообщений</span><span><Check size={13} /> Последние решения</span><span><Check size={13} /> Вопросы агентам</span><span><Check size={13} /> Полный audit log</span></div>
         <button className="button button-primary button-full" disabled={busy}><Shield size={15} /> {busy ? "Groq анализирует…" : "Запустить независимый аудит"}</button>
-        {busy && <div className="audit-working"><ThoughtLine working label="Идёт независимая проверка" steps={["Сбор контекста", "Подготовка перекрёстных вопросов", "Получение ответов агентов", "Итоговое заключение"]} showTimer /></div>}
+        {busy && <div className="audit-working"><ThoughtLine working renderLabel={(text: string) => text} elapsed={undefined as unknown as number} onSettle={() => undefined} style={{}} label="Идёт независимая проверка" steps={["Сбор контекста", "Подготовка перекрёстных вопросов", "Получение ответов агентов", "Итоговое заключение"]} showTimer /></div>}
       </form>
       <section className="panel audit-result-panel"><div className="panel-heading"><div><div className="eyebrow">LATEST CONCLUSION</div><h2>Результат аудита</h2></div><ShieldCheck size={18} /></div>
         {auditResult ? <MessageBody content={auditResult} /> : selectedAudit ? <><div className="audit-score-row"><div className="audit-score">{selectedAudit.grade ?? "—"}<small>/100</small></div><div><Status value={selectedAudit.status} /><p>{selectedAudit.summary}</p><small>{selectedAudit.target} · {dateTime(selectedAudit.createdAt)}</small></div></div><button className="button button-full" onClick={() => exportAudit(selectedAudit)}><Download size={14} /> Экспортировать полный JSON-лог</button></> : <EmptyState title="Нет завершённых аудитов" text="Выберите область проверки и запустите независимый анализ Groq." />}
@@ -715,13 +721,13 @@ function FilesView({ artifacts, selectedFile, content, loadArtifact, setContent,
   </>;
 }
 
-function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sandboxDecision, sandboxBusy, sandboxResult, runSandbox, artifacts, loadArtifact }: any) {
+function CodeView({ fileContent, selectedFile, sandboxCode, setSandboxCode, sandboxDecision, setSandboxDecision, sandboxBusy, sandboxResult, runSandbox, artifacts, loadArtifact }: any) {
   return <>
     <SectionTitle eyebrow="CODE WORKSPACE / SANDBOX" title="Code Workspace" description="Просмотр сохранённых артефактов и изолированное выполнение JavaScript." />
     <div className="code-workspace-grid"><section className="panel code-browser"><div className="panel-heading"><div><div className="eyebrow">ARTIFACT TREE</div><h2>Файлы проекта</h2></div><GitBranch size={16} /></div>{artifacts.length === 0 ? <EmptyState title="Нет артефактов" text="Запустите workflow для создания файлов." /> : artifacts.map((file: Artifact) => <button className="file-row" key={file.id} onClick={() => loadArtifact(file.id)}><FileCode2 size={15} /><span><strong>{file.filename}</strong><small>{file.language} · v{file.version}</small></span></button>)}</section>
-      <section className="panel code-editor-panel"><div className="panel-heading"><div><div className="eyebrow">EDITOR</div><h2>{selectedFile?.filename || "Scratchpad"}</h2></div><span className="editor-language">{selectedFile?.language || "javascript"}</span></div><textarea className="sandbox-editor" value={sandboxCode} onChange={e => setSandboxCode(e.target.value)} spellCheck={false} /><div className="sandbox-controls"><span><ShieldCheck size={14} /> Docker isolation required</span><span>Разрешение запрашивается ниже</span></div>{sandboxBusy && <ThoughtLine working label="Sandbox запускается" showTimer />}{sandboxResult && <pre className="sandbox-output">{sandboxResult}</pre>}</section>
+      <section className="panel code-editor-panel"><div className="panel-heading"><div><div className="eyebrow">EDITOR</div><h2>{selectedFile?.filename || "Scratchpad"}</h2></div><span className="editor-language">{selectedFile?.language || "javascript"}</span></div><textarea className="sandbox-editor" value={sandboxCode} onChange={e => setSandboxCode(e.target.value)} spellCheck={false} /><div className="sandbox-controls"><span><ShieldCheck size={14} /> Docker isolation required</span><span>Разрешение запрашивается ниже</span></div>{sandboxBusy && <ThoughtLine working renderLabel={(text: string) => text} elapsed={undefined as unknown as number} onSettle={() => undefined} style={{}} label="Sandbox запускается" showTimer />}{sandboxResult && <pre className="sandbox-output">{sandboxResult}</pre>}</section>
     </div>
-    <section className="panel sandbox-policy"><div className="eyebrow">EXECUTION POLICY</div><p>Код не запускается внутри Next.js процесса. Для выполнения должны быть включены Docker, SANDBOX_ENABLED=true и собран образ sandbox. Контейнер работает без сети, без host mounts, с read-only rootfs и ограничением памяти/CPU/времени.</p><AgentGate title="Разрешить выполнить код?" description="Будет запущен JavaScript в изолированном Docker-контейнере. Без разрешения запрос не отправляется." onDecision={(decision: "allow" | "deny" | null) => { setSandboxDecision(decision); if (decision) void runSandbox(decision); }} defaultScope="once" showScope={false} reversible={false} /></section>
+    <section className="panel sandbox-policy"><div className="eyebrow">EXECUTION POLICY</div><p>Код не запускается внутри Next.js процесса. Для выполнения должны быть включены Docker, SANDBOX_ENABLED=true и собран образ sandbox. Контейнер работает без сети, без host mounts, с read-only rootfs и ограничением памяти/CPU/времени.</p><PermissionGate title="Разрешить выполнить код?" description="Будет запущен JavaScript в изолированном Docker-контейнере. Без разрешения запрос не отправляется." onDecision={(decision: "allow" | "deny" | null) => { setSandboxDecision(decision); if (decision) void runSandbox(decision); }} defaultScope="once" showScope={false} reversible={false} /></section>
   </>;
 }
 
