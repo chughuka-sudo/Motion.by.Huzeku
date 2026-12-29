@@ -1,10 +1,11 @@
 import { prisma } from "@/lib/db";
 import { decryptSecret } from "@/lib/security";
 import { findModel, iishkoCatalog } from "@/lib/catalog";
+import { calculateTokenCost } from "@/lib/costs";
 
 type Provider = "IISHKO" | "GROQ";
 type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
-type Candidate = { key: string; slot: number | null; recordId?: string };
+type Candidate = { key: string; slot: number | null; recordId?: string; models?: string[] };
 type CompletionInput = {
   userId: string;
   agentKey: string;
@@ -67,16 +68,15 @@ async function getCandidates(userId: string, provider: Provider): Promise<Candid
   });
   const settings = await prisma.appSettings.findUnique({ where: { userId } });
   if (settings?.providerMode === "manual") {
-    keys.sort((a, b) =>
-      (a.slot === settings.manualIishkoSlot ? -1 : b.slot === settings.manualIishkoSlot ? 1 : 0)
-    );
+    keys.splice(0, keys.length, ...keys.filter(key => key.slot === settings.manualIishkoSlot));
   } else if (settings?.providerMode === "balanced") {
     keys.sort((a, b) => a.requestCount - b.requestCount || a.slot - b.slot);
   }
   const candidates = keys.map(key => ({
     key: decryptSecret(key.encryptedKey),
     slot: key.slot,
-    recordId: key.id
+    recordId: key.id,
+    models: key.modelsJson ? (() => { try { return JSON.parse(key.modelsJson) as string[]; } catch { return []; } })() : []
   }));
   const envKey = process.env.IISHKO_API_KEY?.trim();
   if (!candidates.length && envKey) candidates.push({ key: envKey, slot: 0 });
@@ -255,10 +255,14 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   }
 
   const modelId = input.modelId;
+  const eligibleCandidates = candidates.filter(candidate => !candidate.models?.length || candidate.models.includes(modelId));
+  if (!eligibleCandidates.length) {
+    throw new Error(`No configured IISHKO key confirmed model route "${modelId}" in its /models response.`);
+  }
   const rates = modelRates(provider, modelId);
   let lastError: unknown;
-  for (let index = 0; index < Math.min(candidates.length, 2); index++) {
-    const candidate = candidates[index];
+  for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
+    const candidate = eligibleCandidates[index];
     const startedAt = new Date();
     let result: { data: Record<string, any>; content: string } | null = null;
     try {
@@ -292,11 +296,10 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
       const totalTokens = Number.isFinite(usage.total_tokens)
         ? Number(usage.total_tokens)
         : inputTokens + outputTokens;
-      const costInputUsd = rates.input === null ? null : (inputTokens * rates.input) / 1_000_000;
-      const costOutputUsd = rates.output === null ? null : (outputTokens * rates.output) / 1_000_000;
-      const costTotalUsd = costInputUsd === null || costOutputUsd === null
-        ? null
-        : costInputUsd + costOutputUsd;
+      const cost = calculateTokenCost(inputTokens, outputTokens, rates.input, rates.output);
+      const costInputUsd = cost.inputCostUsd;
+      const costOutputUsd = cost.outputCostUsd;
+      const costTotalUsd = cost.totalCostUsd;
       const costStatus = costTotalUsd === null
         ? "unknown"
         : reported
