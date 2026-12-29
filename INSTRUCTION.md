@@ -238,3 +238,18 @@ Tests added at this stage cover deadline expiration and safe error mapping. Comb
 The final provider-status mapping/test correction (`8e1b88580bd08b70087b0c534fbcbb371bc5811c`) and stale-run recovery route (`379238a5d0aab01ddfbcbfdc4a9b805cce350330`) have their own latest CI runs still in progress/queued at the time of this note; recheck before marking P1 verified.
 
 **Remaining P1:** synchronous HTTP execution remains. Request-triggered stale-run recovery is not a durable worker/queue and does not provide cross-instance execution guarantees. Atomic budget reservations are also not implemented. A durable queue requires a confirmed hosting model and a deliberate SQLite-to-PostgreSQL or single-node job-storage design; do not imply that it is complete.
+### 2026-12-29 — P1: атомарные budget reservations
+
+Добавлен отдельный persistent reservation ledger для hard-stop бюджетов в рамках текущей модели SQLite / одного постоянного Node instance:
+- новая модель Prisma `BudgetReservation` индексируется по user/scope/bucket/expiry; scopes: task, UTC day и UTC month;
+- `studio/src/lib/budgets.ts` проверяет уже учтённые `UsageEvent` плюс активные резервы и создаёт все нужные резервы в одной `Serializable` transaction; `P2034`/SQLite lock конфликты повторяются ограниченное число раз;
+- `studio/src/lib/providers.ts` получает резерв до первого provider completion, учитывая оценку input tokens и настроенный max output tokens по каталожной ставке; снимает резерв после успешной записи usage event;
+- если usage event не удалось записать, резерв не снимается сразу, а остаётся до TTL; резерв с TTL 1 час очищается при следующем резервировании после истечения;
+- добавлены unit-тесты для суммы spent/reserved/requested и DB concurrency-тест, запускающий два параллельных резерва на $0.65 при bucket limit $1.00; ожидается только один успешный резерв;
+- CI теперь выполняет `prisma db push --skip-generate` и включает `RUN_DB_INTEGRATION_TESTS=true` на шаге тестов.
+
+Changed files: `studio/prisma/schema.prisma`, `studio/src/lib/budgets.ts`, `studio/src/lib/budgets.test.ts`, `studio/src/lib/providers.ts`, `.github/workflows/studio-ci.yml`, `studio/README.md`.
+
+Локальный `npm test` без `RUN_DB_INTEGRATION_TESTS=true` запускает 13 unit checks; CI запускает все 14, включая SQLite concurrency test. Это ledger предварительных лимитов по reference pricing, а не точный платёжный ledger и не distributed reservation service. При миграции на PostgreSQL/несколько инстансов транзакционную семантику и retry policy нужно перепроверить.
+
+CI для кода reservation ledger и нового database-backed concurrency test должен быть проверен на актуальном HEAD перед закрытием P1.
