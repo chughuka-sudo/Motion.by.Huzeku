@@ -1,8 +1,8 @@
-import { prisma } from "@/lib/db";
-import { decryptSecret } from "@/lib/security";
-import { findModel, iishkoCatalog } from "@/lib/catalog";
-import { calculateTokenCost } from "@/lib/costs";
-import { releaseBudgetReservation, reserveBudget, type BudgetLimit } from "@/lib/budgets";
+import { prisma } from "./db";
+import { decryptSecret } from "./security";
+import { findModel, iishkoCatalog } from "./catalog";
+import { calculateTokenCost } from "./costs";
+import { releaseBudgetReservation, reserveBudget, type BudgetLimit } from "./budgets";
 
 type Provider = "IISHKO" | "GROQ";
 type ChatTurn = { role: "system" | "user" | "assistant"; content: string };
