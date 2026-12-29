@@ -87,7 +87,7 @@ export async function recoverStaleWorkflowRuns(userId: string, now = new Date())
 
   let recovered = 0;
   for (const stale of staleRuns) {
-    const endedAt = new Date(now);
+    const endedAt = new Date(now.getTime());
     const changed = await recoverOneStaleWorkflow({
       userId,
       workflowId: stale.id,
