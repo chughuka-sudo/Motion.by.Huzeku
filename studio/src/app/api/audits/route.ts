@@ -10,7 +10,8 @@ const schema = z.object({
   projectId: z.string().nullable().optional(),
   taskId: z.string().nullable().optional(),
   target: z.string().min(1).max(50).default("project"),
-  scope: z.string().min(1).max(80).default("manual-audit")
+  scope: z.string().min(1).max(80).default("manual-audit"),
+  focus: z.string().max(4000).optional()
 });
 
 export async function GET() {
