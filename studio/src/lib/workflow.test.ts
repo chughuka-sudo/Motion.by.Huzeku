@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { attemptOptionalAudit } from "./optional-audit";
+import { createWorkflowDeadline, getWorkflowFailure } from "./workflow-controls";
+
+afterEach(() => vi.useRealTimers());
 
 describe("attemptOptionalAudit", () => {
   it("skips the audit without calling the provider when disabled", async () => {
@@ -33,5 +36,35 @@ describe("attemptOptionalAudit", () => {
       result: null
     });
     expect(action).toHaveBeenCalledOnce();
+  });
+});
+
+describe("workflow deadline and safe errors", () => {
+  it("aborts provider work when the common workflow deadline expires", () => {
+    vi.useFakeTimers();
+    const deadline = createWorkflowDeadline(1_000);
+
+    vi.advanceTimersByTime(999);
+    expect(deadline.signal.aborted).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(deadline.signal.aborted).toBe(true);
+    deadline.dispose();
+  });
+
+  it("maps an expired workflow to a stable safe error code", () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    expect(getWorkflowFailure(new Error("provider supplied details"), controller.signal)).toEqual({
+      code: "WORKFLOW_DEADLINE_EXCEEDED",
+      message: "Workflow exceeded its 4-minute execution deadline; the active provider request was aborted."
+    });
+  });
+
+  it("keeps provider HTTP status as a safe diagnostic code", () => {
+    expect(getWorkflowFailure(new Error("Provider returned HTTP 429: private response text"))).toEqual({
+      code: "PROVIDER_HTTP_429",
+      message: "Provider request failed with HTTP 429."
+    });
   });
 });
