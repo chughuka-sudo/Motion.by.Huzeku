@@ -27,7 +27,7 @@ export async function POST(request: Request) {
       "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,noexec,size=16m",
       "--cap-drop=ALL", "--security-opt=no-new-privileges",
       "--user=65534:65534",
-      image, "node", "--input-type=commonjs"
+      image, "--input-type=commonjs"
     ];
     const result = await new Promise<{ stdout: string; stderr: string; code: number | null; timedOut: boolean }>((resolve, reject) => {
       const child = spawn("docker", args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
