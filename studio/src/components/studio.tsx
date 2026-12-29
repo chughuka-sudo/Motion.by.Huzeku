@@ -14,7 +14,6 @@ import ThoughtLine from "@/components/motion/ThoughtLine";
 import AgentGate from "@/components/motion/AgentGate";
 import "@/components/motion/ThoughtLine.css";
 import "@/components/motion/AgentGate.css";
-import "@/components/motion/animated-list.css";
 
 const PermissionGate = AgentGate as unknown as React.ComponentType<{
   title?: string; description?: string; decision?: "allow" | "deny" | null;
@@ -118,6 +117,7 @@ type CodeViewProps = {
 type HistoryViewProps = { messages: Message[]; workflows: Workflow[]; audits: Audit[] };
 type CostTableProps = { title: string; rows: CostRow[]; max: number };
 type SettingsViewProps = {
+  editAgent: AgentKey; setEditAgent: StateSetter<AgentKey>;
   settings: SettingsState | null; setSettings: StateSetter<SettingsState | null>;
   keyInputs: Record<string, string>; setKeyInputs: StateSetter<Record<string, string>>;
   groqKeyInput: string; setGroqKeyInput: StateSetter<string>; save: () => Promise<void>; saving: boolean;
@@ -560,7 +560,7 @@ export default function StudioApp() {
           {view === "code" && <CodeView selectedFile={selectedFile} sandboxCode={sandboxCode} setSandboxCode={setSandboxCode} setSandboxDecision={setSandboxDecision} sandboxBusy={sandboxBusy} sandboxResult={sandboxResult} runSandbox={runSandbox} artifacts={artifacts} loadArtifact={loadArtifact} />}
           {view === "history" && <HistoryView messages={messages} workflows={workflows} audits={audits} />}
           {view === "costs" && <CostsView metrics={metrics} />}
-          {view === "settings" && <SettingsView settings={settings} setSettings={setSettings} keyInputs={keyInputs} setKeyInputs={setKeyInputs} groqKeyInput={groqKeyInput} setGroqKeyInput={setGroqKeyInput} save={saveSettings} saving={savingSettings} checkProvider={checkProvider} filteredModels={filteredModels} modelSearch={modelSearch} setModelSearch={setModelSearch} />}
+          {view === "settings" && <SettingsView editAgent={editAgent} setEditAgent={setEditAgent} settings={settings} setSettings={setSettings} keyInputs={keyInputs} setKeyInputs={setKeyInputs} groqKeyInput={groqKeyInput} setGroqKeyInput={setGroqKeyInput} save={saveSettings} saving={savingSettings} checkProvider={checkProvider} filteredModels={filteredModels} modelSearch={modelSearch} setModelSearch={setModelSearch} />}
         </div>
         <footer className="app-footer"><span>HUZEKU AI STUDIO</span><span>MODEL COSTS ARE REFERENCE RATES · PROVIDER BILLING MAY DIFFER</span></footer>
       </main>
@@ -814,8 +814,9 @@ function CostTable({ title, rows, max }: CostTableProps) {
   return <section className="panel cost-panel"><div className="panel-heading"><h2>{title}</h2></div>{rows.length === 0 ? <EmptyState title="Нет данных" text="После первых запросов здесь появится статистика." /> : rows.map(row => <div className="cost-row" key={row.key}><div><strong>{row.key}</strong><small>{row.requests} requests · {integer(row.totalTokens)} tokens</small></div><div className="cost-bar"><i style={{ width: `${Math.max(2, row.knownCostUsd / max * 100)}%` }} /></div><b>{money(row.unknownCostRequests ? null : row.knownCostUsd)}</b></div>)}</section>;
 }
 
-function SettingsView({ settings, setSettings, keyInputs, setKeyInputs, groqKeyInput, setGroqKeyInput, save, saving, checkProvider, filteredModels, modelSearch, setModelSearch }: SettingsViewProps) {
-  const [selectedAgent, setSelectedAgent] = useState<AgentKey>("designer");
+function SettingsView({ editAgent, setEditAgent, settings, setSettings, keyInputs, setKeyInputs, groqKeyInput, setGroqKeyInput, save, saving, checkProvider, filteredModels, modelSearch, setModelSearch }: SettingsViewProps) {
+  const selectedAgent = editAgent;
+  const setSelectedAgent = setEditAgent;
   const agent = settings?.agents.find((item: Agent) => item.agentKey === selectedAgent);
   function updateAgent(patch: Partial<Agent>) {
     setSettings(old => old ? ({ ...old, agents: old.agents.map(item => item.agentKey === selectedAgent ? { ...item, ...patch } : item) }) : old);
