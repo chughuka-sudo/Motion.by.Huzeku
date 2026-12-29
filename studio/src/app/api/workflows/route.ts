@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { executeWorkflow } from "@/lib/workflow";
+import { WORKFLOW_EXECUTION_LIMIT_MS } from "@/lib/workflow-controls";
 import { requireUser, jsonError, checkSameOrigin, consumeRateLimit } from "@/lib/security";
 
 export const runtime = "nodejs";
@@ -17,6 +18,54 @@ const schema = z.object({
 export async function GET() {
   try {
     const user = await requireUser();
+    const staleCutoff = new Date(Date.now() - WORKFLOW_EXECUTION_LIMIT_MS - 30_000);
+    const staleRuns = await prisma.workflowRun.findMany({
+      where: { userId: user.id, status: "running", createdAt: { lt: staleCutoff } },
+      select: { id: true, taskId: true, logJson: true },
+      take: 100
+    });
+    for (const stale of staleRuns) {
+      const endedAt = new Date();
+      let previousLog: unknown[] = [];
+      try {
+        const parsed = JSON.parse(stale.logJson) as unknown;
+        if (Array.isArray(parsed)) previousLog = parsed;
+      } catch {
+        previousLog = [];
+      }
+      const log = [...previousLog, {
+        step: "deadline-recovery",
+        agent: "system",
+        status: "step_failed",
+        response: "Workflow did not persist a final state before its execution deadline. It was recovered as blocked when the workflow list was requested.",
+        errorCode: "WORKFLOW_DEADLINE_EXCEEDED",
+        at: endedAt.toISOString(),
+        endedAt: endedAt.toISOString()
+      }];
+      const changed = await prisma.workflowRun.updateMany({
+        where: { id: stale.id, userId: user.id, status: "running" },
+        data: {
+          status: "BLOCKED",
+          currentStep: "deadline-recovered",
+          logJson: JSON.stringify(log),
+          endedAt
+        }
+      });
+      if (changed.count > 0) {
+        await prisma.task.updateMany({
+          where: { id: stale.taskId, userId: user.id, status: "running" },
+          data: { status: "blocked" }
+        });
+        await prisma.notification.create({
+          data: {
+            userId: user.id,
+            type: "blocked",
+            title: "Зависший workflow остановлен",
+            body: "Workflow превысил предельное время исполнения и был переведён в BLOCKED."
+          }
+        }).catch(() => undefined);
+      }
+    }
     const workflows = await prisma.workflowRun.findMany({
       where: { userId: user.id },
       include: { task: { select: { title: true, description: true, status: true } }, project: { select: { name: true } } },
