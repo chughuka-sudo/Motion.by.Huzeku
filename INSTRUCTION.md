@@ -307,3 +307,42 @@ CI для кода reservation ledger и нового database-backed concurrenc
 5. Не начинать параллельный рефакторинг `workflow.ts`, `providers.ts`, `budgets.ts` или `workflow.test.ts`, пока агент не укажет текущие редактируемые файлы и не подтвердит, что CI/его текущий этап завершён.
 
 **Требование к следующему отчёту агента:** указать актуальный SHA, CI status и ссылки на runs; список файлов, которые он сейчас редактирует; фактический test count из CI; результаты provider/accounting/recovery tests; и отдельно подтвердить, что worker queue и user cancellation всё ещё не входят в реализованную функциональность. Не помещать секреты, API keys, cookies, prompts или личные данные в отчёт.
+
+
+## Актуальный статус после закрытия regression-test этапа — 2026-12-29 04:49 UTC
+
+Эта запись заменяет устаревший список «Следующие действия агента» выше для пунктов provider/accounting и stale workflow recovery.
+
+**Последний подтверждённый кодовый SHA:** `304b87ca2d3c5fee87a324c4f4217eff292e52d4`.
+
+Полные GitHub Actions для этого кода:
+- push run #113: https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52451384982 — success;
+- pull request run #114: https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52451390114 — success.
+
+Оба прогона включали `npm install`, `prisma generate`, SQLite `prisma db push`, TypeScript, `npm test` и production `next build`. В каждом CI — **20/20 тестов, 5/5 файлов**.
+
+**Покрытие тестами, подтверждённое CI:**
+- `costs.test.ts`: 4 расчёта стоимости;
+- `workflow.test.ts`: 6 сценариев optional Groq Audit и workflow deadline/error mapping;
+- `budgets.test.ts`: 3 unit-проверки budget arithmetic + 1 SQLite integration test одновременного резервирования;
+- `providers.test.ts`: 4 mock-fetch сценария (429 fallback, 503 retry, abort без порчи key health, provider response при неудачной записи usage);
+- `workflow-recovery.test.ts`: 2 SQLite integration cases (конкурентный recovery ровно один раз и защита свежего RUNNING workflow).
+
+Локальный `npm test` без `RUN_DB_INTEGRATION_TESTS=true` запускает 17 тестов; CI выполняет все 20, так как поднимает отдельную SQLite DB и включает integration cases. Provider transport tests используют mock `fetch`, не реальные IISHKO/Groq credentials и не платный live API.
+
+**Исправлены соответствующие старые TODO выше:**
+1. Provider/accounting regression tests — выполнены.
+2. Stale workflow recovery idempotency/parallel race tests — выполнены. Workflow/task update делается в одной serializable transaction; notification создаётся только после успешного transition, повторный обработчик не дублирует её.
+3. Budget reservation tests — выполнены, включая SQLite параллельный запрос.
+4. README обновлён с реальным разделением 17 local unit tests / 20 CI tests и с caveats по accounting failure path, recovery и mocked provider requests.
+
+**Последующие ограничения (не считать реализованными):**
+- Workflow POST остаётся синхронным HTTP request; durable background worker/queue и гарантированного исполнения после рестарта нет.
+- Пользовательской отмены workflow из UI/API пока нет; четырёхминутный deadline — только автоматический abort.
+- Chat token streaming/partial responses нет.
+- Внешние IISHKO/Groq API не проходили live integration verification; нужен runtime setup с ключами владельца.
+- Cost/budget reservation — локальный hard-stop preflight по reference pricing, а не точная финансовая бухгалтерия/инвойс.
+- Доказанные транзакционные тесты выполняются на SQLite для одной постоянной Node instance. Для нескольких инстансов/serverless сначала согласовать целевую платформу, PostgreSQL и отдельную shared queue/lease/rate-limit архитектуру.
+- Источник изначально зависшего запуска конкретно не найден: не предоставлены workflow ID и обезличенные server logs. Сейчас добавлена защита и диагностические события, но нельзя утверждать, что историческая причина доказана.
+
+**Следующий этап:** не делать новые большие изменения без отдельного подтверждённого scope. До перехода к durable queue требуется конкретный deployment target (VPS/Docker один Node, Render/Railway/Fly, Vercel или другой) и решение о SQLite→PostgreSQL. API keys, auth secret и encryption key добавлять только в secret manager выбранного хостинга; никогда не отправлять их в чат.
