@@ -1,3 +1,5 @@
+> **Deprecated:** Oracle Cloud was cancelled as the deployment target. Use [Amvera deployment](../amvera/README.md) instead. This document is retained only as historical setup notes.
+
 # Oracle Cloud deployment (single-owner Studio)
 
 This deployment targets one persistent Ubuntu VM on Oracle Cloud Infrastructure (OCI), one Node.js application container and one SQLite database on a named Docker volume. It deliberately avoids Kubernetes, Redis, PostgreSQL and a distributed worker for a single personal user.
