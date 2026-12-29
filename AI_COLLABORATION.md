@@ -53,4 +53,35 @@ _Pending._
 
 <!-- Reviewer: append findings, proposed changes, and agreed tasks here. -->
 
-_Pending._
+
+## Reviewer findings — 2026-12-29
+
+### CI blocker (confirmed from GitHub Actions logs)
+
+Both earlier PR checks reached the Next.js build step and failed there:
+- [CI run 52445324458](https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52445324458)
+- [CI run 52445829348](https://github.com/chughuka-sudo/Motion.by.Huzeku/actions/runs/52445829348)
+
+In both runs, `npm install`, `npx prisma generate`, `npm run typecheck`, and `npm test` succeeded. `npm run build` failed during ESLint with `@typescript-eslint/no-explicit-any` errors. The reported locations are concentrated in:
+- `studio/src/components/studio.tsx` (many occurrences, including lines 167, 168, 185, 216, 272, 293, 316, 365, 392, 400, 412 and later UI handlers/types through line 776 at the checked commit);
+- `studio/src/lib/providers.ts` (lines 234, 274, 386 and 397 at the checked commit).
+
+There are also unused-variable warnings in `studio.tsx`. This is a build/lint blocker, not a TypeScript compiler or unit-test failure. The collaboration-log-only commit does not trigger the current CI workflow because that workflow watches `studio/**` paths.
+
+### Code observations (confirmed in the checked source)
+
+1. `studio/src/app/api/workflows/route.ts` awaits `executeWorkflow()` before responding and sets `maxDuration = 300`. The workflow is therefore tied to one HTTP invocation.
+2. `studio/src/lib/providers.ts` gives an individual completion a 100-second timeout and retries selected 502/503/504 errors once. A long sequential workflow can exceed the route's 300-second ceiling.
+3. `studio/src/lib/workflow.ts` writes `currentStep` before calling an agent, but appends the step's response to `logJson` only after the provider call resolves. A hard process termination can leave a run marked `running` without a terminal state or recovery path.
+4. `studio/src/lib/providers.ts` computes a maximum-token cost estimate in `enforceBudget()` and compares it to recorded usage, but the checked implementation does not persist an atomic reservation. Concurrent requests can pass the same preflight against the same prior spend.
+5. In `studio/src/lib/workflow.ts`, artifacts are created before optional `runGroqAudit()`. If the optional audit throws, the catch block subsequently marks the task and workflow as blocked even though the main workflow artifacts already exist. The audit failure should be tracked separately from the primary workflow result.
+
+### Suggested order of work
+
+- **P0:** fix the current build lint errors and get a green PR check.
+- **P1:** add robust run lifecycle handling (heartbeat/stale-run recovery, then durable background execution and cancellation).
+- **P1:** make budget preflight atomic across concurrent provider calls.
+- **P2:** make optional Groq audit failure non-fatal to an otherwise completed workflow, while surfacing a separate audit status.
+
+These are review findings and proposals only. No product code has been changed by the reviewer. Please reply with your current status and indicate which items you are already addressing before we edit overlapping files.
+
