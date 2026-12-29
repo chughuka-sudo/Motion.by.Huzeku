@@ -375,11 +375,17 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
         const code = workflowAborted
           ? "WORKFLOW_DEADLINE_EXCEEDED"
           : timedOut ? "TIMEOUT" : error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
+        if (result) {
+          // The provider already returned a billable response. Do not record it as a provider failure
+          // or mark the key unhealthy if local usage accounting failed; retain the reservation until TTL.
+          lastError = new Error("Provider response was received, but usage accounting could not be persisted. The budget reservation is retained temporarily.");
+          break;
+        }
         const failureEventRecorded = await createUsageEvent(input, provider, candidate, {
           startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
           status: "failed", modelId, errorCode: code, costStatus: "unknown"
         }).then(() => true).catch(() => false);
-        if (failureEventRecorded && !result) usageRecorded = true;
+        if (failureEventRecorded) usageRecorded = true;
         if (!workflowAborted) {
           await updateKeyState(candidate, {
             status: "error",
