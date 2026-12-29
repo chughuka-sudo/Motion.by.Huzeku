@@ -2,6 +2,20 @@ import { prisma } from "@/lib/db";
 import { runAgent } from "@/lib/agents";
 import { runGroqAudit } from "@/lib/audit";
 
+export type OptionalAuditStatus = "SKIPPED" | "COMPLETED" | "FAILED";
+
+export async function attemptOptionalAudit<T>(
+  enabled: boolean,
+  action: () => Promise<T>
+): Promise<{ status: OptionalAuditStatus; result: T | null }> {
+  if (!enabled) return { status: "SKIPPED", result: null };
+  try {
+    return { status: "COMPLETED", result: await action() };
+  } catch {
+    return { status: "FAILED", result: null };
+  }
+}
+
 type Review = {
   status: "APPROVED" | "NEEDS REVISION" | "REJECTED" | "BLOCKED";
   summary: string;
@@ -123,23 +137,60 @@ ${task.description}`;
         }
       });
     }
+
+
+    let audit: { id: string | null; grade: number | null; status: "COMPLETED" | "FAILED" } | null = null;
+    if (input.includeGroq) {
+      await prisma.workflowRun.update({
+        where: { id: workflow.id },
+        data: { currentStep: "groq-audit", logJson: JSON.stringify(log) }
+      });
+    }
+    const auditAttempt = await attemptOptionalAudit(input.includeGroq, () => runGroqAudit({
+      userId: input.userId, projectId: input.projectId, taskId: task.id,
+      target: "project", scope: "workflow-final"
+    }));
+    if (auditAttempt.status === "COMPLETED" && auditAttempt.result) {
+      audit = { id: auditAttempt.result.audit.id, grade: auditAttempt.result.audit.grade, status: "COMPLETED" };
+      log.push({
+        step: "groq-audit", agent: "groq", status: "completed",
+        response: "Optional independent audit completed.", at: new Date().toISOString()
+      });
+    } else if (auditAttempt.status === "FAILED") {
+      const failedAt = new Date();
+      const failureSummary = "Дополнительный аудит Groq не завершён. Основной результат Supervisor сохранён.";
+      log.push({
+        step: "groq-audit", agent: "groq", status: "failed",
+        response: "Optional Groq audit failed; main Supervisor result was preserved. Provider error details are omitted.",
+        at: failedAt.toISOString()
+      });
+      const failedAudit = await prisma.audit.create({
+        data: {
+          userId: input.userId, projectId: input.projectId, taskId: task.id,
+          target: "project", scope: "workflow-final", status: "FAILED",
+          grade: null, summary: failureSummary,
+          issuesJson: JSON.stringify([{
+            priority: "MEDIUM", agent: "groq",
+            problem: "Optional independent audit unavailable",
+            evidence: "The main workflow result was completed independently of the optional audit.",
+            fix: "Retry the Groq audit separately after checking provider connectivity."
+          }]),
+          logJson: JSON.stringify({
+            steps: [{ step: "groq-audit", status: "FAILED", at: failedAt.toISOString() }]
+          })
+        }
+      }).catch(() => null);
+      audit = { id: failedAudit?.id ?? null, grade: null, status: "FAILED" };
+    }
     await prisma.artifact.create({
       data: {
         userId: input.userId, projectId: input.projectId, taskId: task.id,
         filename: "workflow-report.md", language: "markdown",
-        content: `# ${task.title}\n\n## Design\n\n${design}\n\n## Implementation\n\n${code}\n\n## QA\n\n${test}\n\n## Supervisor\n\n${JSON.stringify(finalReview, null, 2)}`,
+        content: `# ${task.title}\n\n## Design\n\n${design}\n\n## Implementation\n\n${code}\n\n## QA\n\n${test}\n\n## Supervisor\n\n${JSON.stringify(finalReview, null, 2)}\n\n## Optional Groq Audit\n\nStatus: ${audit?.status || "SKIPPED"}\n\n${audit?.status === "FAILED" ? "The independent audit could not complete. The main Supervisor result is unchanged." : audit?.status === "COMPLETED" ? `Audit ID: ${audit.id || "unavailable"} · Grade: ${audit.grade ?? "ungraded"}` : "Not requested."}`,
         kind: "report", version: 1
       }
     });
 
-    let audit: { id: string; grade: number | null } | null = null;
-    if (input.includeGroq) {
-      const groq = await runGroqAudit({
-        userId: input.userId, projectId: input.projectId, taskId: task.id,
-        target: "project", scope: "workflow-final"
-      });
-      audit = { id: groq.audit.id, grade: groq.audit.grade };
-    }
     const status = finalReview.status === "APPROVED" ? "APPROVED" : finalReview.status;
     await prisma.task.update({ where: { id: task.id }, data: { status: status === "APPROVED" ? "done" : "needs_revision" } });
     await prisma.workflowRun.update({
@@ -148,9 +199,10 @@ ${task.description}`;
     });
     await prisma.notification.create({
       data: {
-        userId: input.userId, type: status === "APPROVED" ? "approved" : "review",
-        title: status === "APPROVED" ? "Задание принято надзирателем" : "Задание не прошло проверку",
-        body: `${task.title}: ${finalReview.summary}`
+        userId: input.userId,
+        type: audit?.status === "FAILED" ? "audit-warning" : status === "APPROVED" ? "approved" : "review",
+        title: audit?.status === "FAILED" ? "Workflow завершён без Groq Audit" : status === "APPROVED" ? "Задание принято надзирателем" : "Задание не прошло проверку",
+        body: `${task.title}: ${finalReview.summary}${audit?.status === "FAILED" ? " Дополнительный аудит Groq не выполнен; основной результат сохранён." : ""}`
       }
     });
     return { taskId: task.id, workflowId: workflow.id, status, review: finalReview, audit, log, artifactCount: artifacts.length };
