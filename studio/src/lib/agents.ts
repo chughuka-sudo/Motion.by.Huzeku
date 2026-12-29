@@ -74,7 +74,9 @@ export async function runAgent(input: {
   taskId?: string | null;
   threadId?: string | null;
   persist?: boolean;
+  signal?: AbortSignal;
 }) {
+  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   await ensureAgentConfigs(input.userId);
   const config = await prisma.agentConfig.findUnique({
     where: { userId_agentKey: { userId: input.userId, agentKey: input.agentKey } }
@@ -91,7 +93,8 @@ export async function runAgent(input: {
     topP: config.topP,
     maxTokens: config.maxTokens,
     projectId: input.projectId,
-    taskId: input.taskId
+    taskId: input.taskId,
+    signal: input.signal
   });
 
   if (input.persist !== false) {
