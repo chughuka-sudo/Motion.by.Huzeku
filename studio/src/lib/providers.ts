@@ -25,6 +25,7 @@ type CompletionInput = {
   maxTokens: number;
   projectId?: string | null;
   taskId?: string | null;
+  signal?: AbortSignal;
 };
 type CompletionOutput = {
   content: string;
@@ -218,6 +219,9 @@ async function requestCompletion(provider: Provider, key: string, modelId: strin
     ? safeBaseUrl(process.env.IISHKO_BASE_URL || iishkoCatalog.base_url)
     : "https://api.groq.com/openai/v1";
   const controller = new AbortController();
+  const abortFromWorkflow = () => controller.abort();
+  if (input.signal?.aborted) controller.abort();
+  else input.signal?.addEventListener("abort", abortFromWorkflow, { once: true });
   const timeout = setTimeout(() => controller.abort(), 100_000);
   try {
     const response = await fetch(`${base}/chat/completions`, {
@@ -262,17 +266,21 @@ async function requestCompletion(provider: Provider, key: string, modelId: strin
     return { data, content: answer };
   } finally {
     clearTimeout(timeout);
+    input.signal?.removeEventListener("abort", abortFromWorkflow);
   }
 }
 
 export async function runProviderCompletion(input: CompletionInput): Promise<CompletionOutput> {
+  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   const provider = input.provider.toUpperCase() === "GROQ" ? "GROQ" : "IISHKO";
   const messages: ChatTurn[] = [
     { role: "system", content: input.systemPrompt },
     { role: "user", content: input.prompt }
   ];
   await enforceBudget(input, provider, messages);
+  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   const candidates = await getCandidates(input.userId, provider);
+  if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
   if (!candidates.length) {
     throw new Error(provider === "GROQ"
       ? "Groq is not connected. Add a Groq key in Settings or set GROQ_API_KEY."
@@ -294,7 +302,10 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
       try {
         result = await requestCompletion(provider, candidate.key, modelId, messages, input);
       } catch (error) {
-        if (error instanceof ProviderHttpError && [401, 403, 402, 429].includes(error.status) && index + 1 < Math.min(candidates.length, 2)) {
+        if (input.signal?.aborted || (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name))) {
+          throw error;
+        }
+        if (error instanceof ProviderHttpError && [401, 403, 402, 429].includes(error.status) && index + 1 < Math.min(eligibleCandidates.length, 2)) {
           await updateKeyState(candidate, {
             status: error.status === 401 ? "invalid" : error.status === 403 ? "restricted" : "limited",
             lastError: `HTTP ${error.status}: ${error.message}`,
@@ -305,6 +316,7 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
         }
         if (error instanceof ProviderHttpError && [502, 503, 504].includes(error.status)) {
           await new Promise(resolve => setTimeout(resolve, 350));
+          if (input.signal?.aborted) throw new Error("WORKFLOW_DEADLINE_EXCEEDED");
           result = await requestCompletion(provider, candidate.key, modelId, messages, input);
         } else {
           throw error;
@@ -361,17 +373,23 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
     } catch (error) {
       const endedAt = new Date();
       const message = error instanceof Error ? error.message : "Provider request failed";
-      const code = error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
+      const workflowAborted = Boolean(input.signal?.aborted);
+      const timedOut = error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name);
+      const code = workflowAborted
+        ? "WORKFLOW_DEADLINE_EXCEEDED"
+        : timedOut ? "TIMEOUT" : error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
       await createUsageEvent(input, provider, candidate, {
         startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
         status: "failed", modelId, errorCode: code, costStatus: "unknown"
       }).catch(() => undefined);
-      await updateKeyState(candidate, {
-        status: "error",
-        lastError: `[${code}] ${message.slice(0, 300)}`,
-        lastCheckedAt: endedAt
-      });
-      lastError = error;
+      if (!workflowAborted) {
+        await updateKeyState(candidate, {
+          status: "error",
+          lastError: `[${code}] ${message.slice(0, 300)}`,
+          lastCheckedAt: endedAt
+        });
+      }
+      lastError = workflowAborted ? new Error("WORKFLOW_DEADLINE_EXCEEDED") : error;
       break;
     }
   }
