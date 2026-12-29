@@ -289,6 +289,7 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
   const reservationId = await reserveBudgetForCompletion(input, provider, messages);
   try {
     let lastError: unknown;
+    let usageRecorded = false;
     for (let index = 0; index < Math.min(eligibleCandidates.length, 2); index++) {
       const candidate = eligibleCandidates[index];
       const startedAt = new Date();
@@ -347,6 +348,7 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
           usageKind: reported ? "provider" : "estimated",
           costInputUsd, costOutputUsd, costTotalUsd, costStatus
         });
+        usageRecorded = true;
         await updateKeyState(candidate, { status: "connected", lastError: null, lastUsedAt: endedAt });
         return {
           content: result.content,
@@ -373,10 +375,11 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
         const code = workflowAborted
           ? "WORKFLOW_DEADLINE_EXCEEDED"
           : timedOut ? "TIMEOUT" : error instanceof ProviderHttpError ? String(error.status) : "NETWORK";
-        await createUsageEvent(input, provider, candidate, {
+        const failureEventRecorded = await createUsageEvent(input, provider, candidate, {
           startedAt, endedAt, durationMs: endedAt.getTime() - startedAt.getTime(),
           status: "failed", modelId, errorCode: code, costStatus: "unknown"
-        }).catch(() => undefined);
+        }).then(() => true).catch(() => false);
+        if (failureEventRecorded && !result) usageRecorded = true;
         if (!workflowAborted) {
           await updateKeyState(candidate, {
             status: "error",
@@ -390,7 +393,7 @@ export async function runProviderCompletion(input: CompletionInput): Promise<Com
     }
     throw lastError instanceof Error ? lastError : new Error("Provider request failed");
   } finally {
-    if (reservationId) {
+    if (reservationId && usageRecorded) {
       await releaseBudgetReservation(input.userId, reservationId).catch(() => undefined);
     }
   }
