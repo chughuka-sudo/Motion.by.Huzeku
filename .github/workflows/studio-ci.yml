@@ -1,0 +1,37 @@
+name: Studio CI
+
+on:
+  pull_request:
+    paths:
+      - "studio/**"
+  push:
+    branches:
+      - main
+      - "ai-studio/**"
+    paths:
+      - "studio/**"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: studio/package-lock.json
+      - run: npm install
+      - run: npx prisma generate
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+        env:
+          DATABASE_URL: "file:./ci.db"
+          AUTH_SECRET: "ci-only-secret-change-me-123456"
+          API_KEY_ENCRYPTION_KEY: "MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA="
+          ADMIN_EMAIL: "ci@example.com"
+          ADMIN_PASSWORD: "ci-only-password-123"
