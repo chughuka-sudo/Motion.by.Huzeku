@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { runAgent, type AgentKey } from "@/lib/agents";
 import { runGroqAudit } from "@/lib/audit";
 import { ensureAgentConfigs } from "@/lib/agents";
-import { requireUser, jsonError, checkSameOrigin } from "@/lib/security";
+import { requireUser, jsonError, checkSameOrigin, consumeRateLimit } from "@/lib/security";
 
 const schema = z.object({
   message: z.string().min(1).max(16000),
@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   if (!checkSameOrigin(request)) return Response.json({ error: "Invalid origin" }, { status: 403 });
   try {
     const user = await requireUser();
+    await consumeRateLimit(user.id, "chat", 8, 60_000);
     await ensureAgentConfigs(user.id);
     const body = schema.parse(await request.json());
     if (body.projectId) {
