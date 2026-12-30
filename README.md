@@ -49,3 +49,16 @@
 - **Интерактивные сцены** — самостоятельные интерактивные композиции.
 
 При добавлении новых материалов выбирается категория по основному назначению компонента, а не по техническому приёму CSS-анимации.
+
+
+## Imported third-party animation sources
+
+The curated additions preserve upstream code and include the required MIT license notices in each source folder:
+
+- [CSSFX](https://github.com/jolaleye/cssfx) — authored button, loader, text and input effects.
+- [CSShake](https://github.com/elrumordelaluz/csshake) — irregular, chunked and opacity-modulated shake effects.
+- [Magic.css](https://github.com/miniMAC/magic) — perspective, twist, squash and unusual entrance/exit keyframes.
+- [AOS](https://github.com/michalsnik/aos) — JavaScript-powered scroll reveals; includes a local example.
+- [Hover Effect](https://github.com/robin-dela/hover-effect) — WebGL image distortion; the example uses Three.js and GSAP and includes replaceable SVG demo assets.
+
+Original source components are in `library/Third-party/`; curated standalone CSS files and catalogue records are in `downloads/` and `data/catalog.json` / `data/catalog.js`. External dependencies and local serving requirements are documented beside each imported package.
