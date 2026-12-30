@@ -4406,10 +4406,25 @@
       "source": "Uiverse.io · gagan-gv",
       "download": "downloads/uiverse-share-social-reveal-button.css",
       "code": "/* Source: Uiverse.io by gagan-gv */\n.uiverse-share-reveal {\n  height: 4em;\n  width: 15em;\n  border: none;\n  border-radius: 40px;\n  background-color: #fff;\n  cursor: pointer;\n  padding: 0;\n}\n.uiverse-share-reveal > span {\n  z-index: 1;\n  display: inline-block;\n  background-color: black;\n  height: 3em;\n  width: 11.5em;\n  border-radius: 25px;\n  color: #fff;\n  line-height: 55px;\n  font-size: 18px;\n  letter-spacing: 3px;\n  transition: all 0.5s;\n}\n.uiverse-share-reveal .share-container {\n  z-index: -1;\n  width: 0;\n  position: relative;\n  display: flex;\n  justify-content: center;\n  transform: translateY(-50px);\n  transition: all 0.4s;\n  overflow: hidden;\n}\n.uiverse-share-reveal .share-container svg { padding: 0 10px; flex: 0 0 auto; }\n.uiverse-share-reveal .share-container path { fill: #111; }\n.uiverse-share-reveal:hover > span,\n.uiverse-share-reveal:focus-visible > span { width: 0; overflow: hidden; }\n.uiverse-share-reveal:hover .share-container,\n.uiverse-share-reveal:focus-visible .share-container { z-index: 2; width: 100%; }\n"
+    },
+    {
+      "id": "uiverse-delete-expand-button",
+      "title": "Delete — Expanding Trash Button",
+      "description": "Круглая кнопка удаления с иконкой корзины. При наведении расширяется, становится красной и показывает подпись Delete.",
+      "catalog": "Uiverse.io",
+      "category": "Кнопки",
+      "kind": "component",
+      "className": "uiverse-delete-expand",
+      "previewLabel": "BUTTON / HOVER",
+      "previewHtml": "<!-- Source: Uiverse.io by vinodjangid07 -->\n<button class=\"uiverse-delete-expand\" type=\"button\" aria-label=\"Delete\">\n  <svg viewBox=\"0 0 448 512\" class=\"svgIcon\" aria-hidden=\"true\"><path d=\"M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32H416c17.7 0 32-14.3 32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z\"/></svg>\n</button>",
+      "previewCss": "/* Source: Uiverse.io by vinodjangid07 */\n.uiverse-delete-expand {\n  width: 50px;\n  height: 50px;\n  border-radius: 50%;\n  background-color: rgb(20, 20, 20);\n  border: none;\n  font-weight: 600;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-shadow: 0 0 20px rgba(0, 0, 0, 0.164);\n  cursor: pointer;\n  transition-duration: 0.3s;\n  overflow: hidden;\n  position: relative;\n}\n.uiverse-delete-expand .svgIcon {\n  width: 12px;\n  transition-duration: 0.3s;\n}\n.uiverse-delete-expand .svgIcon path { fill: white; }\n.uiverse-delete-expand:hover,\n.uiverse-delete-expand:focus-visible {\n  width: 140px;\n  border-radius: 50px;\n  transition-duration: 0.3s;\n  background-color: rgb(255, 69, 69);\n  align-items: center;\n}\n.uiverse-delete-expand:hover .svgIcon,\n.uiverse-delete-expand:focus-visible .svgIcon {\n  width: 50px;\n  transition-duration: 0.3s;\n  transform: translateY(60%);\n}\n.uiverse-delete-expand::before {\n  position: absolute;\n  top: -20px;\n  content: \"Delete\";\n  color: white;\n  transition-duration: 0.3s;\n  font-size: 2px;\n}\n.uiverse-delete-expand:hover::before,\n.uiverse-delete-expand:focus-visible::before {\n  font-size: 13px;\n  opacity: 1;\n  transform: translateY(30px);\n  transition-duration: 0.3s;\n}\n",
+      "source": "Uiverse.io · vinodjangid07",
+      "download": "downloads/uiverse-delete-expand-button.css",
+      "code": "/* Source: Uiverse.io by vinodjangid07 */\n.uiverse-delete-expand {\n  width: 50px;\n  height: 50px;\n  border-radius: 50%;\n  background-color: rgb(20, 20, 20);\n  border: none;\n  font-weight: 600;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-shadow: 0 0 20px rgba(0, 0, 0, 0.164);\n  cursor: pointer;\n  transition-duration: 0.3s;\n  overflow: hidden;\n  position: relative;\n}\n.uiverse-delete-expand .svgIcon {\n  width: 12px;\n  transition-duration: 0.3s;\n}\n.uiverse-delete-expand .svgIcon path { fill: white; }\n.uiverse-delete-expand:hover,\n.uiverse-delete-expand:focus-visible {\n  width: 140px;\n  border-radius: 50px;\n  transition-duration: 0.3s;\n  background-color: rgb(255, 69, 69);\n  align-items: center;\n}\n.uiverse-delete-expand:hover .svgIcon,\n.uiverse-delete-expand:focus-visible .svgIcon {\n  width: 50px;\n  transition-duration: 0.3s;\n  transform: translateY(60%);\n}\n.uiverse-delete-expand::before {\n  position: absolute;\n  top: -20px;\n  content: \"Delete\";\n  color: white;\n  transition-duration: 0.3s;\n  font-size: 2px;\n}\n.uiverse-delete-expand:hover::before,\n.uiverse-delete-expand:focus-visible::before {\n  font-size: 13px;\n  opacity: 1;\n  transform: translateY(30px);\n  transition-duration: 0.3s;\n}\n"
     }
   ],
   "stats": {
-    "total": 330,
+    "total": 331,
     "hoverCss": 111,
     "hoverMasterclass": 104,
     "cssAnimations": 47,
