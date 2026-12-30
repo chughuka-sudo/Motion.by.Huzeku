@@ -1,0 +1,78 @@
+/* From Uiverse.io by ashif_6672 */
+.uiverse-file-tree {
+  width: 320px;
+  border: 1px solid #e4e4e7;
+  border-radius: 8px;
+  padding: 24px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.05);
+  box-sizing: border-box;
+  color: #09090b;
+}
+.uiverse-file-tree ul { list-style: none; padding: 0; margin: 0; }
+.uiverse-file-tree ul ul {
+  margin-left: 11px;
+  padding-left: 11px;
+  border-left: 1px solid #e4e4e7;
+}
+.uiverse-file-tree .uiverse-tree-item { position: relative; margin-top: 4px; }
+.uiverse-file-tree ul ul .uiverse-tree-item::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 14px;
+  width: 11px;
+  height: 1px;
+  background-color: #e4e4e7;
+}
+.uiverse-file-tree .uiverse-tree-label,
+.uiverse-file-tree .uiverse-tree-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #09090b;
+  transition: background-color .2s;
+  user-select: none;
+  text-decoration: none;
+  height: 28px;
+  box-sizing: border-box;
+}
+.uiverse-file-tree .uiverse-tree-label:hover,
+.uiverse-file-tree .uiverse-tree-file:hover { background-color: #f4f4f5; }
+.uiverse-file-tree .uiverse-tree-file.is-selected {
+  background-color: #f4f4f5;
+  color: #09090b;
+  font-weight: 500;
+}
+.uiverse-file-tree .uiverse-tree-icon {
+  width: 16px;
+  height: 16px;
+  color: #71717a;
+  flex-shrink: 0;
+}
+.uiverse-file-tree .uiverse-folder-open-icon { display: none; }
+.uiverse-file-tree .uiverse-folder-closed-icon { display: block; }
+.uiverse-file-tree .uiverse-tree-toggle:checked ~ .uiverse-tree-label .uiverse-folder-open-icon {
+  display: block;
+  color: #09090b;
+}
+.uiverse-file-tree .uiverse-tree-toggle:checked ~ .uiverse-tree-label .uiverse-folder-closed-icon { display: none; }
+.uiverse-file-tree .uiverse-tree-toggle { position: absolute; opacity: 0; pointer-events: none; }
+.uiverse-file-tree .uiverse-tree-toggle:focus-visible ~ .uiverse-tree-label {
+  outline: 2px solid #71717a;
+  outline-offset: 2px;
+}
+.uiverse-file-tree .uiverse-tree-children-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .3s ease-in-out;
+}
+.uiverse-file-tree .uiverse-tree-children { overflow: hidden; }
+.uiverse-file-tree .uiverse-tree-toggle:checked ~ .uiverse-tree-children-wrapper { grid-template-rows: 1fr; }
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-file-tree .uiverse-tree-children-wrapper { transition: none; }
+}
