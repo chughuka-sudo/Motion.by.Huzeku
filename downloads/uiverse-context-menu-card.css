@@ -1,0 +1,53 @@
+/* From Uiverse.io by nazar-gavrylyk */
+.uiverse-context-card {
+  width: 200px;
+  background-color: rgba(36, 40, 50, 1);
+  background-image: linear-gradient(139deg, rgba(36, 40, 50, 1) 0%, rgba(36, 40, 50, 1) 0%, rgba(37, 28, 40, 1) 100%);
+  border-radius: 10px;
+  padding: 15px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.uiverse-context-card .uiverse-context-separator { border-top: 1.5px solid #42434a; }
+.uiverse-context-card .uiverse-context-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px;
+  margin: 0;
+}
+.uiverse-context-card .uiverse-context-element {
+  display: flex;
+  align-items: center;
+  color: #7e8590;
+  gap: 10px;
+  transition: all 0.3s ease-out;
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.uiverse-context-card .uiverse-context-element svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  transition: all 0.3s ease-out;
+}
+.uiverse-context-card .uiverse-context-label { margin: 0; font-weight: 600; }
+.uiverse-context-card .uiverse-context-element:hover {
+  background-color: #5353ff;
+  color: #fff;
+  transform: translate(1px, -1px);
+}
+.uiverse-context-card .uiverse-context-delete:hover { background-color: #8e2a2a; }
+.uiverse-context-card .uiverse-context-element:active { transform: scale(.99); }
+.uiverse-context-card .uiverse-context-list:not(:last-child) .uiverse-context-element:hover svg { stroke: #fff; }
+.uiverse-context-card .uiverse-context-list:last-child svg { stroke: #bd89ff; }
+.uiverse-context-card .uiverse-context-list:last-child .uiverse-context-element { color: #bd89ff; }
+.uiverse-context-card .uiverse-context-list:last-child .uiverse-context-element:hover { background-color: rgba(56, 45, 71, .836); }
+.uiverse-context-card .uiverse-context-element:focus-visible { outline: 2px solid #bd89ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-context-card .uiverse-context-element,
+  .uiverse-context-card .uiverse-context-element svg { transition: none; }
+}
