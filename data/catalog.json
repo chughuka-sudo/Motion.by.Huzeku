@@ -4421,10 +4421,25 @@
       "source": "Uiverse.io · vinodjangid07",
       "download": "downloads/uiverse-delete-expand-button.css",
       "code": "/* Source: Uiverse.io by vinodjangid07 */\n.uiverse-delete-expand {\n  width: 50px;\n  height: 50px;\n  border-radius: 50%;\n  background-color: rgb(20, 20, 20);\n  border: none;\n  font-weight: 600;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  box-shadow: 0 0 20px rgba(0, 0, 0, 0.164);\n  cursor: pointer;\n  transition-duration: 0.3s;\n  overflow: hidden;\n  position: relative;\n}\n.uiverse-delete-expand .svgIcon {\n  width: 12px;\n  transition-duration: 0.3s;\n}\n.uiverse-delete-expand .svgIcon path { fill: white; }\n.uiverse-delete-expand:hover,\n.uiverse-delete-expand:focus-visible {\n  width: 140px;\n  border-radius: 50px;\n  transition-duration: 0.3s;\n  background-color: rgb(255, 69, 69);\n  align-items: center;\n}\n.uiverse-delete-expand:hover .svgIcon,\n.uiverse-delete-expand:focus-visible .svgIcon {\n  width: 50px;\n  transition-duration: 0.3s;\n  transform: translateY(60%);\n}\n.uiverse-delete-expand::before {\n  position: absolute;\n  top: -20px;\n  content: \"Delete\";\n  color: white;\n  transition-duration: 0.3s;\n  font-size: 2px;\n}\n.uiverse-delete-expand:hover::before,\n.uiverse-delete-expand:focus-visible::before {\n  font-size: 13px;\n  opacity: 1;\n  transform: translateY(30px);\n  transition-duration: 0.3s;\n}\n"
+    },
+    {
+      "id": "uiverse-settings-slider-button",
+      "title": "Settings — Sliding Dots Button",
+      "description": "Фиолетовая кнопка настроек с тремя горизонтальными линиями. При наведении круглые маркеры на линиях смещаются в противоположные стороны.",
+      "catalog": "Uiverse.io",
+      "category": "Кнопки",
+      "kind": "component",
+      "className": "uiverse-setting-btn",
+      "previewLabel": "BUTTON / HOVER",
+      "previewHtml": "<!-- Source: Uiverse.io by vinodjangid07 -->\n<button class=\"uiverse-setting-btn\" type=\"button\" aria-label=\"Settings\">\n  <span class=\"bar bar1\"></span>\n  <span class=\"bar bar2\"></span>\n  <span class=\"bar bar1\"></span>\n</button>\n",
+      "previewCss": "/* Source: Uiverse.io by vinodjangid07 */\n.uiverse-setting-btn {\n  width: 45px;\n  height: 45px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  background-color: rgb(129, 110, 216);\n  border-radius: 10px;\n  cursor: pointer;\n  border: none;\n  box-shadow: 0 0 0 2px rgb(212, 209, 255);\n}\n\n.uiverse-setting-btn .bar {\n  width: 50%;\n  height: 2px;\n  background-color: rgb(229, 229, 229);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  border-radius: 2px;\n}\n\n.uiverse-setting-btn .bar::before {\n  content: \"\";\n  width: 2px;\n  height: 2px;\n  background-color: rgb(126, 117, 255);\n  position: absolute;\n  border-radius: 50%;\n  border: 2px solid white;\n  transition: all 0.3s;\n  box-shadow: 0 0 5px white;\n}\n\n.uiverse-setting-btn .bar1::before {\n  transform: translateX(-4px);\n}\n\n.uiverse-setting-btn .bar2::before {\n  transform: translateX(4px);\n}\n\n.uiverse-setting-btn:hover .bar1::before {\n  transform: translateX(4px);\n}\n\n.uiverse-setting-btn:hover .bar2::before {\n  transform: translateX(-4px);\n}\n\n.uiverse-setting-btn:focus-visible {\n  outline: 2px solid currentColor;\n  outline-offset: 4px;\n}\n",
+      "source": "Uiverse.io · vinodjangid07",
+      "download": "downloads/uiverse-settings-slider-button.css",
+      "code": "/* Source: Uiverse.io by vinodjangid07 */\n.uiverse-setting-btn {\n  width: 45px;\n  height: 45px;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  background-color: rgb(129, 110, 216);\n  border-radius: 10px;\n  cursor: pointer;\n  border: none;\n  box-shadow: 0 0 0 2px rgb(212, 209, 255);\n}\n\n.uiverse-setting-btn .bar {\n  width: 50%;\n  height: 2px;\n  background-color: rgb(229, 229, 229);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  position: relative;\n  border-radius: 2px;\n}\n\n.uiverse-setting-btn .bar::before {\n  content: \"\";\n  width: 2px;\n  height: 2px;\n  background-color: rgb(126, 117, 255);\n  position: absolute;\n  border-radius: 50%;\n  border: 2px solid white;\n  transition: all 0.3s;\n  box-shadow: 0 0 5px white;\n}\n\n.uiverse-setting-btn .bar1::before {\n  transform: translateX(-4px);\n}\n\n.uiverse-setting-btn .bar2::before {\n  transform: translateX(4px);\n}\n\n.uiverse-setting-btn:hover .bar1::before {\n  transform: translateX(4px);\n}\n\n.uiverse-setting-btn:hover .bar2::before {\n  transform: translateX(-4px);\n}\n\n.uiverse-setting-btn:focus-visible {\n  outline: 2px solid currentColor;\n  outline-offset: 4px;\n}\n"
     }
   ],
   "stats": {
-    "total": 331,
+    "total": 332,
     "hoverCss": 111,
     "hoverMasterclass": 104,
     "cssAnimations": 47,
