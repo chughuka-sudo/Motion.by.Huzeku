@@ -1,0 +1,67 @@
+/* Source: Uiverse.io by csozidev — adapted with isolated class names */
+.uiverse-social-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: fit-content;
+  height: fit-content;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+.uiverse-social-orbit:hover { padding: 60px; }
+.uiverse-social-orbit__main,
+.uiverse-social-orbit__item {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 50%;
+  background: #e8e8e8;
+  color: #252525;
+  font: 600 15px/1 system-ui, sans-serif;
+  cursor: pointer;
+  transition: translate 0.3s, background 0.3s, box-shadow 0.3s;
+  box-shadow: 5px 5px 12px rgba(202,202,202,0), -5px -5px 12px rgba(255,255,255,0);
+}
+.uiverse-social-orbit__main {
+  position: relative;
+  z-index: 2;
+  width: 50px;
+  height: 50px;
+  box-shadow: 5px 5px 12px #cacaca, -5px -5px 12px #fff;
+}
+.uiverse-social-orbit:hover .uiverse-social-orbit__item,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__item {
+  box-shadow: 5px 5px 12px #cacaca, -5px -5px 12px #fff;
+}
+.uiverse-social-orbit__discord:hover { background:#5865F2; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__discord,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__discord { translate:70px 0; }
+.uiverse-social-orbit__twitter:hover { background:#1CA1F1; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__twitter,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__twitter { translate:47px -47px; }
+.uiverse-social-orbit__reddit:hover { background:#FF4500; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__reddit,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__reddit { translate:0 -70px; }
+.uiverse-social-orbit__messenger:hover { background:#0093FF; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__messenger,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__messenger { translate:-47px -47px; }
+.uiverse-social-orbit__pinterest:hover { background:#F0002A; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__pinterest,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__pinterest { translate:-70px 0; }
+.uiverse-social-orbit__instagram:hover { background:#F914AF; color:white; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__instagram,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__instagram { translate:-47px 47px; }
+.uiverse-social-orbit__snapchat:hover { background:#FFFC00; color:#222; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__snapchat,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__snapchat { translate:0 70px; }
+.uiverse-social-orbit__whatsapp:hover { background:#25D366; color:#123; }
+.uiverse-social-orbit:hover .uiverse-social-orbit__whatsapp,
+.uiverse-social-orbit:focus-within .uiverse-social-orbit__whatsapp { translate:47px 47px; }
+.uiverse-social-orbit button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+@media (prefers-reduced-motion: reduce) {
+  .uiverse-social-orbit, .uiverse-social-orbit button { transition:none; }
+}
