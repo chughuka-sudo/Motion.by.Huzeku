@@ -4845,6 +4845,38 @@
       "sourceUrl": "https://github.com/miniMAC/magic",
       "download": "downloads/magic-swap.css",
       "code": "/* Source: Magic.css by Christian Pucci — MIT. See library/Third-party/Magic.css/LICENSE. */\n\n.swap {\n  -webkit-animation-name: swap;\n  animation-name: swap;\n}\n\n\n@-webkit-keyframes swap {\n  0% {\n    opacity: 0;\n    transform-origin: 0 100%;\n    transform: scale(0, 0) translate(-700px, 0px);\n  }\n  100% {\n    opacity: 1;\n    transform-origin: 100% 100%;\n    transform: scale(1, 1) translate(0px, 0px);\n  }\n}\n\n@keyframes swap {\n  0% {\n    opacity: 0;\n    transform-origin: 0 100%;\n    transform: scale(0, 0) translate(-700px, 0px);\n  }\n  100% {\n    opacity: 1;\n    transform-origin: 100% 100%;\n    transform: scale(1, 1) translate(0px, 0px);\n  }\n}\n\n.magictime {\n  -webkit-animation-duration: 1s;\n          animation-duration: 1s;\n  -webkit-animation-fill-mode: both;\n          animation-fill-mode: both;\n}\n"
+    },
+    {
+      "id": "aos-scroll-reveal",
+      "title": "AOS — Scroll-triggered Reveals",
+      "description": "JS-driven scroll reveal system with fade, zoom, flip and directional transitions.",
+      "catalog": "AOS",
+      "category": "Анимации элементов",
+      "kind": "javascript-library",
+      "className": "data-aos",
+      "previewLabel": "SCROLL / JS",
+      "previewHtml": "<section data-aos=\"fade-up\" class=\"aos-preview\">Scroll to reveal</section>",
+      "previewCss": ".aos-preview{padding:2rem;border-radius:1rem;background:linear-gradient(135deg,#3c2675,#10101c);color:#fff;text-align:center}",
+      "source": "AOS — Michał Sajnóg (MIT)",
+      "sourceUrl": "https://github.com/michalsnik/aos",
+      "download": "library/Third-party/AOS/index.html",
+      "code": "<!-- Add to <head> -->\n<link rel=\"stylesheet\" href=\"./aos.css\">\n\n<!-- Add to any element -->\n<section data-aos=\"fade-up\" data-aos-duration=\"850\">Content</section>\n\n<!-- Before </body> -->\n<script src=\"./aos.js\"></script>\n<script>AOS.init({ once: true, duration: 850, easing: \"ease-out-cubic\" });</script>"
+    },
+    {
+      "id": "hover-effect-webgl-distortion",
+      "title": "WebGL Image Distortion Hover",
+      "description": "WebGL transition between two images using a displacement texture; requires Three.js and GSAP.",
+      "catalog": "Hover Effect",
+      "category": "Изображения и галереи",
+      "kind": "interactive-scene",
+      "className": "hoverEffect",
+      "previewLabel": "WEBGL / HOVER",
+      "previewHtml": "<div class=\"distortion-preview\">Move pointer across image</div>",
+      "previewCss": ".distortion-preview{aspect-ratio:1.6;display:grid;place-items:center;border-radius:1rem;background:linear-gradient(125deg,#ff6b6b,#8b5cf6,#06b6d4);color:white;font-weight:600}",
+      "source": "Hover Effect — Robin Delaporte & Aarni Koskela (MIT)",
+      "sourceUrl": "https://github.com/robin-dela/hover-effect",
+      "download": "library/Third-party/Hover Effect/index.html",
+      "code": "new hoverEffect({\n  parent: document.querySelector(\".distortion\"),\n  intensity: 0.28,\n  image1: \"./images/image-1.svg\",\n  image2: \"./images/image-2.svg\",\n  displacementImage: \"./images/displacement.svg\",\n  speedIn: 1.25,\n  speedOut: 1.1\n});"
     }
   ],
   "stats": {
