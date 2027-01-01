@@ -4877,10 +4877,25 @@ window.UI_CATALOG = {
       "sourceUrl": "https://github.com/robin-dela/hover-effect",
       "download": "library/Third-party/Hover Effect/index.html",
       "code": "new hoverEffect({\n  parent: document.querySelector(\".distortion\"),\n  intensity: 0.28,\n  image1: \"./images/image-1.svg\",\n  image2: \"./images/image-2.svg\",\n  displacementImage: \"./images/displacement.svg\",\n  speedIn: 1.25,\n  speedOut: 1.1\n});"
+    },
+    {
+      "id": "flux-particles",
+      "title": "Flux · Motion by Huzeku",
+      "description": "Объёмная анимация из частиц с шестью формами, своим текстом, вращением и экспортом в HTML, PNG и видео.",
+      "catalog": "Motion by Huzeku",
+      "category": "Интерактивные сцены",
+      "kind": "interactive-scene",
+      "path": "library/Flux/index.html",
+      "codePath": "library/Flux/flux.js",
+      "source": "Motion by Huzeku",
+      "download": "downloads/flux.zip",
+      "previewLabel": "CANVAS / JS",
+      "previewHtml": "<img src=\"library/Flux/preview.jpg\" alt=\"Flux\" style=\"width:100%;height:auto\">",
+      "code": "<canvas id=\"flux\" style=\"display:block;width:100%;height:360px;touch-action:none\"></canvas>\n<script src=\"./flux.js\"></script>\n<script>\n  const scene = new Flux(document.getElementById(\"flux\"), { shape: \"knot\" }).mount();\n</script>"
     }
   ],
   "stats": {
-    "total": 339,
+    "total": 361,
     "hoverCss": 111,
     "hoverMasterclass": 104,
     "cssAnimations": 47,
