@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101012">
+  <title>Flux — Motion by Huzeku</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff704b'/%3E%3Cpath d='M6 22 13 10M13 22 20 10M20 22 27 10' stroke='black' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="studio.css">
+  <script defer src="flux.js"></script>
+  <script defer src="mp4.js"></script>
+  <script defer src="studio.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 44 36" aria-hidden="true">
+        <g transform="skewX(-22) translate(7 0)">
+          <ellipse cx="11" cy="18" rx="6" ry="15"/>
+          <ellipse cx="18" cy="18" rx="6" ry="15"/>
+          <ellipse cx="25" cy="18" rx="6" ry="15"/>
+          <ellipse cx="32" cy="18" rx="6" ry="15"/>
+        </g>
+      </svg>
+      <h1>Flux</h1>
+      <span>Motion by Huzeku</span>
+    </div>
+    <nav aria-label="Инструменты">
+      <button id="undo" data-icon="undo" aria-label="Отменить" title="Отменить (Ctrl + Z)" disabled></button>
+      <button id="redo" data-icon="redo" aria-label="Повторить" title="Повторить (Ctrl + Shift + Z)" disabled></button>
+      <span class="divider"></span>
+      <button id="shuffle" class="outline" data-icon="shuffle" aria-label="Перемешать" title="Случайная форма, палитра и параметры"><span>Перемешать</span></button>
+      <button id="export" class="accent" data-icon="download">Экспорт</button>
+    </nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="Предпросмотр">
+      <div class="viewport">
+        <canvas id="scene" tabindex="0" aria-label="Сцена. Поворачивайте мышью, пальцем или клавишами со стрелками."></canvas>
+        <div class="caption">
+          <small id="number"></small>
+          <h2 id="title"></h2>
+        </div>
+        <button id="expand" class="glass" data-icon="expand" title="На весь экран (F)" aria-label="На весь экран"></button>
+        <div class="view-tools">
+          <div class="zoom glass">
+            <button data-icon="minus" id="smaller" aria-label="Уменьшить"></button>
+            <button id="zoom" title="Масштаб 100%" aria-label="Вернуть масштаб 100%"></button>
+            <button data-icon="plus" id="bigger" aria-label="Увеличить"></button>
+          </div>
+          <span class="hint" data-icon="hand">Потяните, чтобы вращать</span>
+          <button id="home" data-icon="focus" class="glass" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс"></button>
+        </div>
+      </div>
+      <div class="player">
+        <button id="play" class="round"></button>
+        <button id="restart" data-icon="restart" aria-label="В начало" title="В начало"></button>
+        <time id="elapsed"></time>
+        <input type="range" id="timeline" min="0" max="1" step=".001" value="0" aria-label="Позиция в цикле">
+        <time id="duration"></time>
+        <button id="cycle" data-icon="cycle" aria-pressed="false" aria-label="Автосмена форм" title="Автосмена форм после каждого цикла"></button>
+      </div>
+    </section>
+    <aside aria-label="Параметры сцены">
+      <section>
+        <div class="heading">
+          <h2>Форма</h2>
+          <button id="reset" data-icon="reset">Сбросить</button>
+        </div>
+        <div id="shapes" role="group" aria-label="Форма"></div>
+        <label id="text-field" hidden>
+          <input type="text" id="text" autocomplete="off" maxlength="16" placeholder="HUZEKU" aria-label="Текст из частиц">
+          <span id="length"></span>
+        </label>
+      </section>
+      <section>
+        <div class="heading">
+          <h2>Палитра</h2>
+          <button id="edit" aria-expanded="false" aria-controls="custom" data-icon="edit" title="Изменить цвета"><span id="palette-name"></span></button>
+        </div>
+        <div id="palettes" role="group" aria-label="Палитра"></div>
+        <div id="custom" hidden></div>
+      </section>
+      <section class="sliders">
+        <h2>Параметры</h2>
+        <label for="count">
+          <span data-icon="particles">Частицы</span>
+          <output for="count"></output>
+          <input type="range" id="count" min="4000" max="100000" step="1000">
+        </label>
+        <label for="spread">
+          <span data-icon="spread">Разброс</span>
+          <output for="spread"></output>
+          <input type="range" id="spread" min="0" max="100">
+        </label>
+        <label for="speed">
+          <span data-icon="speed">Скорость</span>
+          <output for="speed"></output>
+          <input type="range" id="speed" min=".25" max="3" step=".05">
+        </label>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="save" aria-labelledby="save-title">
+    <div class="heading">
+      <h2 id="save-title">Экспорт сцены</h2>
+      <button id="close" data-icon="close" aria-label="Закрыть"></button>
+    </div>
+    <div class="preview"><canvas id="still"></canvas></div>
+    <div class="formats" role="group" aria-label="Формат">
+      <button data-format="html" data-icon="code" aria-pressed="true">HTML</button>
+      <button data-format="png" data-icon="image" aria-pressed="false">PNG</button>
+      <button data-format="video" data-icon="film" aria-pressed="false">Видео</button>
+    </div>
+    <p id="description"></p>
+    <label id="ratio-field">Формат кадра
+      <select id="ratio">
+        <option value="1">Квадрат 1:1</option>
+        <option value="1.777778">Альбомный 16:9</option>
+        <option value=".5625">Портретный 9:16</option>
+      </select>
+    </label>
+    <label id="alpha-field">Прозрачный фон <input id="alpha" type="checkbox"></label>
+    <progress id="progress" max="1" hidden></progress>
+    <p role="alert" id="error" hidden></p>
+    <button id="download" class="accent" data-icon="download"><span>Скачать</span></button>
+  </dialog>
+  <div id="notice" role="status"></div>
+</body>
+</html>
